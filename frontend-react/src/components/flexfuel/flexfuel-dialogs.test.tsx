@@ -323,7 +323,8 @@ describe('BlendCalculatorDialog', () => {
       await screen.findByRole('heading', { name: /Mélange E85/ }),
     ).toBeInTheDocument()
     expect(
-      screen.getByText('Aucune conversion FlexFuel enregistrée pour ce véhicule.'),
+      // l'état « aucune conversion » s'affiche APRES la fin du chargement (skeleton/spinner avant)
+      await screen.findByText('Aucune conversion FlexFuel enregistrée pour ce véhicule.'),
     ).toBeInTheDocument()
   })
 

@@ -1,4 +1,4 @@
-import { Fuel, Wrench, Loader2 } from 'lucide-react'
+import { Fuel, Wrench, Loader2, RefreshCw } from 'lucide-react'
 import {
   Sheet,
   SheetContent,
@@ -6,6 +6,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { useVehicleTimeline } from '@/hooks/use-vehicles'
 import { FUEL_ENTRY_TYPE_LABELS } from '@/lib/constants'
@@ -22,7 +23,12 @@ export function VehicleTimelineSheet({
   open,
   onClose,
 }: VehicleTimelineSheetProps) {
-  const { data: timeline, isLoading } = useVehicleTimeline(open ? vehicleId : null)
+  const {
+    data: timeline,
+    isLoading,
+    isError,
+    refetch,
+  } = useVehicleTimeline(open ? vehicleId : null)
 
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
@@ -39,13 +45,22 @@ export function VehicleTimelineSheet({
             </div>
           )}
 
-          {!isLoading && timeline && timeline.events.length === 0 && (
+          {isError && (
+            <div className="flex flex-col items-center gap-3 py-10">
+              <p className="text-sm text-destructive">Erreur lors du chargement de l'historique.</p>
+              <Button variant="outline" size="sm" onClick={() => refetch()}>
+                <RefreshCw className="mr-1 h-4 w-4" />
+                Réessayer
+              </Button>
+            </div>
+          )}
+          {!isLoading && !isError && timeline && timeline.events.length === 0 && (
             <p className="py-10 text-center text-sm text-muted-foreground">
               Aucun événement enregistré.
             </p>
           )}
 
-          {!isLoading && timeline && timeline.events.length > 0 && (
+          {!isLoading && !isError && timeline && timeline.events.length > 0 && (
             <div className="space-y-0">
               {[...timeline.events]
                 .sort((a, b) => b.event_date.localeCompare(a.event_date))

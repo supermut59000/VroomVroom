@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CalendarRange, Leaf } from 'lucide-react'
+import { CalendarRange, Leaf, RefreshCw } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -43,7 +43,7 @@ export function PeriodStatsDialog({ vehicleId, open, onOpenChange }: PeriodStats
   const [startDate, setStartDate] = useState(() => isoDaysAgo(30))
   const [endDate, setEndDate] = useState(TODAY)
 
-  const { data: stats, isLoading, error } = usePeriodStats(
+  const { data: stats, isLoading, error, refetch } = usePeriodStats(
     open ? vehicleId : null,
     startDate,
     endDate,
@@ -106,7 +106,13 @@ export function PeriodStatsDialog({ vehicleId, open, onOpenChange }: PeriodStats
         </div>
 
         {error ? (
-          <p className="py-4 text-sm text-destructive">Impossible de charger le bilan.</p>
+          <div className="flex flex-col items-center gap-3 py-6">
+            <p className="text-sm text-destructive">Impossible de charger le bilan.</p>
+            <Button variant="outline" size="sm" onClick={() => refetch()}>
+              <RefreshCw className="mr-1 h-4 w-4" />
+              Réessayer
+            </Button>
+          </div>
         ) : isLoading || !stats ? (
           <div className="grid grid-cols-2 gap-3">
             {Array.from({ length: 6 }).map((_, i) => (

@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { BarChart3, ChevronLeft, ChevronRight, Pencil, Trash2, Fuel, Download } from 'lucide-react'
+import { BarChart3, ChevronLeft, ChevronRight, Pencil, Trash2, Fuel, Download, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   Dialog,
@@ -29,6 +29,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Separator } from '@/components/ui/separator'
 import { SwipeableCard } from '@/components/ui/swipeable-card'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useVehicle } from '@/hooks/use-vehicles'
 import { useAllFuelEntries, useFuelStats, useDeleteFuelEntry } from '@/hooks/use-fuel-entries'
 import { FUEL_ENTRY_TYPE_LABELS, FUEL_TYPE_COLORS } from '@/lib/constants'
@@ -46,7 +47,12 @@ interface FuelViewDialogProps {
 
 export function FuelViewDialog({ vehicleId, onClose }: FuelViewDialogProps) {
   const { data: vehicle } = useVehicle(vehicleId)
-  const { data: entries } = useAllFuelEntries(vehicleId)
+  const {
+    data: entries,
+    isLoading: entriesLoading,
+    isError: entriesError,
+    refetch,
+  } = useAllFuelEntries(vehicleId)
   const { data: fuelStats } = useFuelStats(vehicleId)
   const deleteFuelEntry = useDeleteFuelEntry(vehicleId ?? 0)
 
@@ -109,8 +115,33 @@ export function FuelViewDialog({ vehicleId, onClose }: FuelViewDialogProps) {
             )}
           </DialogHeader>
 
+          {/* État d'erreur : toujours affiché, jamais une page vide */}
+          {entriesError && (
+            <div className="flex flex-col items-center gap-3 py-10">
+              <p className="text-sm text-destructive">Erreur lors du chargement des pleins.</p>
+              <Button variant="outline" size="sm" onClick={() => refetch()}>
+                <RefreshCw className="mr-1 h-4 w-4" />
+                Réessayer
+              </Button>
+            </div>
+          )}
+
+          {/* Chargement : squelette (hauteur constante = pas de saut de mise en page) */}
+          {!entriesError && entriesLoading && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                {[1, 2, 3, 4].map((i) => (
+                  <Skeleton key={i} className="h-20 rounded-xl" />
+                ))}
+              </div>
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-28 rounded-xl" />
+              ))}
+            </div>
+          )}
+
           {/* Stats cards */}
-          {fuelStats && (
+          {!entriesError && !entriesLoading && fuelStats && (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Card>
                 <CardContent className="p-3 text-center">
@@ -183,6 +214,7 @@ export function FuelViewDialog({ vehicleId, onClose }: FuelViewDialogProps) {
           <Separator />
 
           {/* Entries list */}
+          {!entriesError && !entriesLoading && (
           <div className="space-y-2">
             {paginatedEntries.length === 0 && (
               <p className="py-8 text-center text-muted-foreground">Aucun plein enregistré</p>
@@ -238,10 +270,11 @@ export function FuelViewDialog({ vehicleId, onClose }: FuelViewDialogProps) {
               </SwipeableCard>
             ))}
           </div>
+          )}
 
           {/* Pagination */}
-          {perPage !== -1 && totalPages > 1 && (
-            <div className="flex items-center justify-between gap-2 pt-2">
+          {!entriesError && !entriesLoading && perPage !== -1 && totalPages > 1 && (
+            <div className="flex items-center justify-between gap-2 px-1 pb-1 pt-3">
               <Button
                 variant="outline"
                 size="sm"

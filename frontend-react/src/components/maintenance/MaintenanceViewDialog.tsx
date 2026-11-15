@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { Wrench, Pencil, Trash2, Plus, Download } from 'lucide-react'
+import { Wrench, Pencil, Trash2, Plus, Download, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   Dialog,
@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Separator } from '@/components/ui/separator'
 import { SwipeableCard } from '@/components/ui/swipeable-card'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useVehicle } from '@/hooks/use-vehicles'
 import { useMaintenances, useDeleteMaintenance } from '@/hooks/use-maintenances'
 import { getMaintenanceLabel } from '@/lib/constants'
@@ -47,7 +48,12 @@ interface MaintenanceViewDialogProps {
 
 export function MaintenanceViewDialog({ vehicleId, onClose }: MaintenanceViewDialogProps) {
   const { data: vehicle } = useVehicle(vehicleId)
-  const { data: entries } = useMaintenances(vehicleId)
+  const {
+    data: entries,
+    isLoading: entriesLoading,
+    isError: entriesError,
+    refetch,
+  } = useMaintenances(vehicleId)
   const deleteMaintenance = useDeleteMaintenance(vehicleId ?? 0)
 
   const [sortKey, setSortKey] = useState<SortKey>('date-desc')
@@ -222,7 +228,28 @@ export function MaintenanceViewDialog({ vehicleId, onClose }: MaintenanceViewDia
             </Button>
           </div>
 
+          {/* État d'erreur : toujours affiché, jamais une page vide */}
+          {entriesError && (
+            <div className="flex flex-col items-center gap-3 py-10">
+              <p className="text-sm text-destructive">Erreur lors du chargement des maintenances.</p>
+              <Button variant="outline" size="sm" onClick={() => refetch()}>
+                <RefreshCw className="mr-1 h-4 w-4" />
+                Réessayer
+              </Button>
+            </div>
+          )}
+
+          {/* Chargement : squelette (hauteur constante = pas de saut de mise en page) */}
+          {!entriesError && entriesLoading && (
+            <div className="space-y-2">
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-24 rounded-xl" />
+              ))}
+            </div>
+          )}
+
           {/* Entries list */}
+          {!entriesError && !entriesLoading && (
           <div className="space-y-2">
             {sortedEntries.length === 0 && (
               <p className="py-8 text-center text-muted-foreground">
@@ -284,6 +311,7 @@ export function MaintenanceViewDialog({ vehicleId, onClose }: MaintenanceViewDia
               </SwipeableCard>
             ))}
           </div>
+          )}
 
           <DialogFooter>
             <Button variant="outline" onClick={onClose}>

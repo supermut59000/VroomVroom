@@ -384,6 +384,41 @@ C'est ce qui a permis d'identifier le vrai message CORS alors que l'UI affichait
 - **`input type=number`** : un résidu (`450003-`) bloque la soumission HTML5
   (« Please enter a number ») → vider avec plusieurs `keyevent 67`, pas un seul.
 
+### 5.10 « Vague bizarre » à la pagination de l'historique (non reproduit pendant 6 jours — résolu)
+
+- **Symptôme** : avec beaucoup de pleins (>20 → pagination visible), la barre de pagination du
+  dialog « Historique carburant » semblait dériver / un tap ne changeait pas de page.
+- **Cause** : le **FAB** de la page (`fixed bottom-6 right-6 z-50`) est peint **par-dessus** le bas
+  du dialog Radix (même palier `z-50`, mais monté **après** dans le DOM → priorité de peinture).
+  Il masque le coin droit de la rangée de pagination **et avale les taps** sur la flèche suivante.
+- **Pourquoi jamais reproduit** : il faut ≥ 21 entrées pour que la pagination existe. La démo
+  d'origine avait ≤ 20 pleins → pas de pagination → rien à voir. Il faut aussi que le dialog soit
+  assez haut pour que la rangée touche le bas de l'écran.
+- **Diagnostic machine** (ImageMagick/PIL) : compter les pixels quasi-noirs du FAB dans la zone
+  du dialog → **90** avant fix, **0** après ; bord bas du dialog 1766 → 1856 ; après le tap,
+  diff d'images = **39 576 px** (page réellement changée).
+- **Correctif** : `components/ui/dialog.tsx`, Overlay et Content `z-50` → **`z-[60]`**. Le FAB
+  dépasse alors *sous* le dialog (innocuo) et ne touche plus le contenu.
+- **Leçon générale** : dans une page avec un `fixed z-50` (FAB, bannière, barre d'outils),
+  tout dialog/sheet doit être au-dessus (`z-[60]`+) — sinon le composant « disparaît » derrière
+  un élément que le diff de code ne montre pas. Un bug visuel « aléatoire » avec un seul
+  élément mobile = **vérifier l'ordre de peinture / z-index**, pas l'état React.
+
+### 5.11 États de chargement / erreur (règle adoptée)
+
+Aucun écran ne peut rester vide ni afficher un faux message pendant le chargement :
+
+- **Listes** (`FuelViewDialog`, `MaintenanceViewDialog`) : `Skeleton` de **hauteur constante**
+  (4 cartes KPI + 3 lignes) → pas de saut de mise en page quand les données arrivent ;
+  liste et pagination masquées tant que `isLoading` ou `isError` ; bloc erreur + « Réessayer »
+  branché sur le `refetch` du hook.
+- **Feuilles** (`VehicleTimelineSheet`) : spinner OK, mais il manquait la branche erreur → ajoutée.
+- **Formulaires de calcul** (`BlendCalculatorDialog`) : **piège** — afficher « Aucune donnée »
+  tant que la requête est en vol est un **mensonge** ; ordre obligatoire
+  `isLoading` → `isError` → `!data` (vide réel) → données.
+- **Vérif** : le test qui attendait le message vide de façon synchrone a dû passer à
+  `findByText` (il validait sans le savoir le mauvais comportement).
+
 ---
 
 ## 6. Pièges transverses (à connaître par cœur)
