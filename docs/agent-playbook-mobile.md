@@ -421,6 +421,26 @@ Aucun écran ne peut rester vide ni afficher un faux message pendant le chargeme
 
 ---
 
+### 5.12 Menus dérounants invisibles dans un dialogue (régression introduite par le §5.10)
+
+Le passage des dialogues à `z-[60]` (§5.10) a **cassé les menus Radix portés dans `<body>`** :
+`SelectContent` et `TooltipContent` étaient à `z-50`, donc peints **sous** le contenu du
+dialogue. Symptôme : on tape sur « Type de carburant » dans *Ajouter un plein*, **rien
+n'apparaît** (le menu est ouvert dans le DOM, masqué à l'écran) — invisible en capture
+sauf à savoir exactement où regarder.
+
+- Correctif : `SelectContent` et `TooltipContent` → **`z-[65]`** (entre dialogue `z-[60]`
+  et confirmation `z-[70]`).
+- **Règle** : toute primitive qui se **porte dans `<body>`** (Dialog, AlertDialog, Sheet,
+  Select, Tooltip, Combobox, Toast) est en concurrence **directe** avec le dialogue parent.
+  Quand on change le `z` d'un dialogue, **inventorier dans le même commit** tout ce qui est
+  porté : `grep -rn "Primitive.Portal" components/ui/` + `grep -rn "z-\[" components/ui/`.
+- Piège voisin : un dropdown positionné en `absolute` **dans** le contenu du dialogue (ex.
+  `CommuneSelector`) n'est **pas** concerné — il reste dans le contexte d'empilement du
+  dialogue. Ne pas « remonter » ses `z` au hasard.
+
+---
+
 ## 6. Pièges transverses (à connaître par cœur)
 
 1. **Le cache de téléchargement** : nouveau nom de fichier à chaque release (§3.3).

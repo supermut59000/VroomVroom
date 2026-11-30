@@ -1,7 +1,7 @@
 # VroomVroom — Vision & Technical Context
 
 This file is meant to be fed to an AI at the start of a new session to restore full context.
-Last updated: 2026-11-09
+Last updated: 2026-11-16
 ---
 ## Session log — 2026-11-09 (release) — v1.0.9/vc12 livrée
 - **APK + AAB signés** : `dist/VroomVroom-v1.0.9.apk` (3,8 Mo) / `.aab` (3,7 Mo), même clé upload (SHA-256 a1bb1b65…) → mise à jour en place possible.
@@ -19,6 +19,35 @@ Last updated: 2026-11-09
 - Suggestion faite : `/impeccable init` (pas de PRODUCT.md). Impeccable v4.8.1 dispo (mise à jour à demander).
 - **Itération pastel (demande utilisateur)** : l'indigo est écarté (primaire neutre zinc #18181b/#fbfbfb) ; sémantique pastel : éthanol #81c784/#a5d6a7, partiel #ffb74d/#ffcc80 ; 4 pastels graphiques #7baaf7/#b39ddb/#4db6ac/#f48fb1 (nuit éclaircies D) ; pastilles tags fond teinté+texte (brief pour ethanol/partiel, D pour les 4 infos) ; **plein partiel = bande latérale gauche colorée, puce « Partiel » neutre** (choix utilisateur, réintègre la border-l-4 supprimée par le détecteur — brief wins) ; audit complet : plus aucune couleur de hue Tailwind ni hsl/hex en dur dans les composants (toasts sonner mappés, FUEL_COLOR + charts sur variables, map markers, boutons Play/Google Maps documentés comme exceptions de marque) ; `docs/palette.md` réécrit (règle : toute couleur visible vient du fichier palette).
 - **SwipeableCard** : le panneau « Modifier » était `bg-muted` (invisible sur la carte zinc) → `bg-[var(--c-blue)]` + texte `#18181b` (panneau « Supprimer » reste `--destructive`) ; concerne l'historique carburant ET la maintenance (même composant). Vérifié sur émulateur (glissement en cours, panneau bleu visible).
+
+## Session log — 2026-11-16 — Référence « flux × états » + 6 défauts trouvés par audit
+- **Nouveau doc** : `docs/flows-etats.md` (copie `~/Work/guide-app-android/fluxes-etats-app.md`) —
+  checklist d'acceptation visuelle : les 5 états obligatoires, cascade des calques, thème attendu,
+  **tous les flux A→H** (lancement, dashboard, véhicules, pleins, maintenance, E85, réglages,
+  hors-ligne) avec les textes exacts de vide/erreur/succès, inventaire complet des messages,
+  et **tri de la doc** (à lire toujours / quand la feature bouge / archive).
+- **Audit automatisé des `className`** (`/tmp/audit_css2.py`) : **4 anomalies**, toutes corrigées ;
+  le contrôle doit désormais remonter 0 anomalie.
+- **Régression trouvée (introduite par mon propre passage des dialogues à `z-[60]`)** : les menus
+  Radix portés dans `<body>` (`SelectContent`, `TooltipContent`) étaient restés à `z-50` → peints
+  **sous** le dialogue : le tap sur « Type de carburant » dans *Ajouter un plein* n'affichait rien.
+  Correctif `z-[65]`, **prouvé sur émulateur** (avant = rien ; après = liste au-dessus du dialogue).
+  Playbook §5.12.
+- **Bannière hors-ligne sans fond** : `bg-[var(--tag-partial-bg)]0` (le `0` rend la classe Tailwind
+  invalide) + `text-white` hors palette → texte blanc sur fond clair. Corrigé en `--tag-partial-*`.
+  Introduite par le commit palette `4ae05e42`.
+- Contraste : glyphe des marqueurs de station `text-white` → `zinc-900` sur fond teinté ; aiguille
+  de boussole `fill-red-500/300` → `fill-[var(--destructive)]` (même rouge que la palette).
+- `FuelCharts` : graphiques vides pendant le chargement et silence en cas d'échec → 3 squelettes +
+  `Impossible d'afficher les graphiques.` + **Réessayer**.
+- **Quirk Android mesuré** : le mode avion de l'AVD ne déclenche **pas** `offline` dans la WebView →
+  pas de bannière « Mode hors-ligne » ; l'échec se voit par l'état d'erreur de l'écran
+  (`Erreur lors du chargement des véhicules` + Réessayer, vérifié) puis par la bannière de file.
+- Hygiène : 47 `__pycache__/*.pyc` étaient **suivis par git** malgré `.gitignore` → retirés de l'index.
+  Piège : `git rm -r --cached backend/app` désindexe aussi les `.py` ; utiliser
+  `:(glob)backend/**/__pycache__/**`.
+- **v1.1.2 / versionCode 15** : `dist/VroomVroom-v1.1.2.apk` (3 817 014 B) + `.aab` (3 670 355 B),
+  clé inchangée (SHA-256 a1bb1b65…). 364 tests vitest + `tsc -b`/`vite build`/ESLint verts.
 
 ## Session log — 2026-11-15 (suite) — Confirmations thémées (fin des `window.confirm` natifs)
 - **Demande** : les boîtes « es-tu sûr ? » doivent être dans le thème, comme le reste.

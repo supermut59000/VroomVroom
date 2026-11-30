@@ -77,10 +77,14 @@ export function StationsMapView({ origin, stations }: StationsMapViewProps) {
             <MarkerContent>
               <div
                 className={`flex h-6 w-6 items-center justify-center rounded-full border-2 border-white shadow-lg ${
-                  s.isCheapest ? 'bg-[var(--ethanol)]' : s.isFavorite ? 'bg-[var(--partial)]' : 'bg-primary'
+                  s.isCheapest
+                    ? 'bg-[var(--ethanol)] text-zinc-900'
+                    : s.isFavorite
+                      ? 'bg-[var(--partial)] text-zinc-900'
+                      : 'bg-primary text-primary-foreground'
                 }`}
               >
-                <span className="text-xs text-white">&#9981;</span>
+                <span className="text-xs">&#9981;</span>
               </div>
             </MarkerContent>
             {s.price != null && (

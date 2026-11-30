@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { Filter, RotateCcw } from 'lucide-react'
+import { Filter, RefreshCw, RotateCcw, AlertCircle } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -25,6 +25,7 @@ import { OdometerChart } from '@/components/charts/OdometerChart'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
+import { Skeleton } from '@/components/ui/skeleton'
 
 interface FuelChartsProps {
   vehicleId: number
@@ -34,13 +35,26 @@ interface FuelChartsProps {
 
 export function FuelCharts({ vehicleId, open, onClose }: FuelChartsProps) {
   const { data: vehicle } = useVehicle(vehicleId)
-  const { data: allEntries } = useAllFuelEntries(vehicleId)
-  const { data: consumptionHistory } = useConsumptionHistory(vehicleId)
+  const {
+    data: allEntries,
+    isLoading: entriesLoading,
+    isError: entriesError,
+    refetch: refetchEntries,
+  } = useAllFuelEntries(vehicleId)
+  const {
+    data: consumptionHistory,
+    isLoading: consumptionLoading,
+    isError: consumptionError,
+    refetch: refetchConsumption,
+  } = useConsumptionHistory(vehicleId)
   const { data: maintenances } = useMaintenances(vehicleId)
   const { data: flexfuelConversion } = useFlexfuelConversion(vehicleId)
   const { data: rentability } = useFlexfuelRentability(
     flexfuelConversion ? vehicleId : null,
   )
+
+  const chartsLoading = entriesLoading || consumptionLoading
+  const chartsError = entriesError || consumptionError
 
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
@@ -138,6 +152,32 @@ export function FuelCharts({ vehicleId, open, onClose }: FuelChartsProps) {
 
         <Separator />
 
+        {chartsLoading ? (
+          <div className="space-y-6">
+            {Array.from({ length: 3 }).map((_, index) => (
+              <Skeleton key={index} className="h-40 w-full rounded-lg" />
+            ))}
+          </div>
+        ) : chartsError ? (
+          <div className="flex flex-col items-center gap-3 py-8 text-center">
+            <AlertCircle className="h-6 w-6 text-destructive" aria-hidden="true" />
+            <p className="text-sm text-destructive">
+              Impossible d'afficher les graphiques.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                refetchEntries()
+                refetchConsumption()
+              }}
+            >
+              <RefreshCw className="mr-1 h-3.5 w-3.5" />
+              Réessayer
+            </Button>
+          </div>
+        ) : (
         <div className="space-y-6">
           <ErrorBoundary>
             <ConsumptionChart
@@ -229,6 +269,7 @@ export function FuelCharts({ vehicleId, open, onClose }: FuelChartsProps) {
             </>
           )}
         </div>
+        )}
       </DialogContent>
     </Dialog>
   )
