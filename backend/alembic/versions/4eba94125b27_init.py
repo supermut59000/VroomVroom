@@ -72,7 +72,7 @@ def downgrade() -> None:
     op.create_index('idx_brand', 'vehicles', ['brand'], unique=False)
 
     # ── maintenances ─────────────────────────────────────────────────────────
-    op.drop_constraint(None, 'maintenances', type_='foreignkey')
+    op.drop_constraint('maintenances_ibfk_1', 'maintenances', type_='foreignkey')
     op.drop_index(op.f('ix_maintenances_vehicle_id'), table_name='maintenances')
     op.drop_index(op.f('ix_maintenances_maintenance_date'), table_name='maintenances')
     op.drop_index(op.f('ix_maintenances_id'), table_name='maintenances')

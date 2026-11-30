@@ -8,6 +8,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - [CONTEXT.md](CONTEXT.md) — current app context, recent decisions, and active feature state
 - [SUMMARY.md](SUMMARY.md) — high-level summary of the project and its current status
 
+**Full doc index and triage rules:** [docs/README.md](docs/README.md) — what to read always,
+what to read only when a feature changes, what is archived (`docs/archive/`) or context-only
+(`docs/etudes/`).
+
+**Verifying UI theme, formatting, loading/error/empty states screen by screen:**
+[docs/flows-etats.md](docs/flows-etats.md) — every flow of the app with the exact texts of each
+state, the expected palette tokens and the z-index ladder. Guard-rail:
+`python3 scripts/audit-palette-classes.py` must print `anomalies: 0`.
+
 **Working on the Android app, the mobile UI, or hunting a bug? Also read**
 [docs/agent-playbook-mobile.md](docs/agent-playbook-mobile.md) — build/publish pipeline,
 emulator verification loop, and the catalogue of bugs already diagnosed and fixed
@@ -362,15 +371,21 @@ also exposes `/route`, `/isochrone`, `/trace_route` and more.
 - Backend: 8055 → 8000 (container)
 
 ### Python Dependencies (`requirements.txt`)
+```text
+fastapi==0.141.1
+uvicorn==0.35.0
+sqlalchemy==2.0.41
+pydantic==2.11.7
+pydantic-settings==2.10.1
+PyMySQL==1.1.2
+python-dotenv==1.2.2
+alembic==1.18.4
+httpx==0.28.1
 ```
-fastapi==0.109.0
-uvicorn[standard]==0.27.0
-sqlalchemy==2.0.25
-pydantic==2.5.3
-pydantic-settings==2.1.0
-pymysql==1.1.0
-python-dotenv==1.0.0
-```
+
+A local virtualenv exists at `backend/.venv` (Python **3.12**, created with `uv venv --python 3.12`).
+The machine's default `python3` is 3.14 and has no wheels for these pins — use `.venv/bin/python`.
+`pyrightconfig.json` at the repo root points the type checker at that venv.
 
 ## Development Guidelines
 
@@ -402,7 +417,7 @@ python-dotenv==1.0.0
 ### Testing
 
 ```bash
-# No system pytest / no venv — run inside Docker with live source mounted:
+# Tests: local venv available (backend/.venv, Python 3.12) — or Docker with live source mounted:
 docker compose run --rm -v ./backend:/app backend sh -c \
   "pip install -q pytest pytest-asyncio httpx && python -m pytest tests/ -v --tb=short"
 

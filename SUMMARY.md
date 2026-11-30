@@ -2,7 +2,7 @@
 
 Last updated: 2026-09-12
 
-**Reference docs:** [docs/architecture.md](docs/architecture.md) — full endpoint/schema/service reference | [docs/gap-analysis.md](docs/gap-analysis.md) — improvements & new ideas | [docs/TODO.md](docs/TODO.md) — prioritized checklist
+**Reference docs:** [docs/README.md](docs/README.md) — index & triage of every doc | [docs/flows-etats.md](docs/flows-etats.md) — visual acceptance checklist (flows × states × theme) | [docs/architecture.md](docs/architecture.md) — full endpoint/schema/service reference | [docs/etudes/gap-analysis.md](docs/etudes/gap-analysis.md) — improvements & new ideas | [docs/TODO.md](docs/TODO.md) — prioritized checklist
 
 ---
 

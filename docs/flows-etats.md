@@ -284,28 +284,20 @@ au runtime, c'est un fichier shadcn de 1485 lignes — laissé tel quel).
 
 ---
 
-## 15. Tri de la documentation du repo
+## 15. Tri de la documentation (état après le nettoyage du 2026-11-16)
 
-**À lire systématiquement** (au démarrage d'une session) :
-- `CONTEXT.md` (état courant + journal des sessions) et `SUMMARY.md` (vue haute) — exigés par `CLAUDE.md`.
-- **[docs/palette.md](palette.md)** — source de vérité des couleurs, exceptions incluses.
-- **[docs/agent-playbook-mobile.md](agent-playbook-mobile.md)** — pipeline build/APK, vérification émulateur, catalogue des bugs déjà diagnostiqués (§5.10 pagination/FAB, §5.11 règle loading/erreur, §6.11 piège `git add -A` sur `gh-pages`).
-- **ce fichier** — acceptance visuelle écran par écran.
-- `CLAUDE.md` (commandes, architecture, conventions) ; `LOCAL_SETUP.md` ( poste de dev).
+L'index complet et la règle de tri sont dans **[docs/README.md](README.md)**. Structure :
 
-**À lire seulement quand la feature concernée bouge** :
-`docs/architecture.md` · `docs/spec-refaire-blendcalculator-etat-2026-08-15.md` (la version
-courante ; **celle de 2026-04-26 est de l'archive**) · `docs/spec-alerte-froid-et-filtre-e85.md` ·
-`docs/plan-grade-e85-saisonnier.md` · `docs/app-android-utilisation.md` (permissions + captures
-de tests, utile pour le Play Store) · `docs/e85-community-research.md`.
-
-**Contexte marketing / non exécutoire** : `docs/gap-analysis.md`, `docs/market-study-android.md`,
-`docs/strategie-partage.md`, `docs/plan-seo-llm.md`, `docs/TODO.md`.
-`PRODUCTION_DEPLOYMENT.md` : uniquement pour le déploiement serveur.
+| Emplacement | Contenu |
+|---|---|
+| `docs/` | **actif** : `README.md` (index), `flows-etats.md` (ce fichier), `palette.md`, `agent-playbook-mobile.md`, `architecture.md`, `spec-refaire-blendcalculator-etat-2026-08-15.md`, `spec-alerte-froid-et-filtre-e85.md`, `app-android-utilisation.md`, `plan-seo-llm.md` (travail non fait), `TODO.md` |
+| `docs/etudes/` | **contexte analytique, non exécutoire** : `market-study-android.md`, `e85-community-research.md`, `gap-analysis.md`, `strategie-partage.md` |
+| `docs/archive/` | **remplacé, à ne plus appliquer** : `spec-refaire-blendcalculator-etat-2026-04-26.md` (remplacée par celle du 2026-08-15), `plan-grade-e85-saisonnier.md` (la décision **inverse** a été appliquée : E85 85 % fixe, pas de saisonnalité) |
+| racine | `CONTEXT.md` + `SUMMARY.md` (exigés par `CLAUDE.md`), `CLAUDE.md`, `LOCAL_SETUP.md`, `PRODUCTION_DEPLOYMENT.md` (déploiement serveur uniquement) |
 
 **Copies hors repo** : `~/Work/guide-app-android/` (`README.md`, `guide-pipeline-et-erreurs.md`,
-`palette-couleurs.md`, `modifications-v1.0.9.md`). Ce sont des **copies** ; en cas de divergence
-c'est la version du repo qui fait foi.
+`palette-couleurs.md`, `fluxes-etats-app.md`, `modifications-v1.0.9.md`). Ce sont des **copies** ;
+en cas de divergence, la version du repo fait foi.
 
 ---
 

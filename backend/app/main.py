@@ -60,7 +60,7 @@ async def health_check():
 if __name__ == "__main__":
     uvicorn.run(  # pragma: no cover — manual launcher, not exercised by tests
         "app.main:app",
-        host="0.0.0.0",
+        host="127.0.0.1",  # launcher manuel local; le conteneur Docker passe par run.py (0.0.0.0) et le mapping 8055:8000
         port=8000,
         reload=settings.DEBUG,
         log_level=settings.LOG_LEVEL.lower()

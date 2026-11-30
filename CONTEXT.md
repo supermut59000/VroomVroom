@@ -83,7 +83,7 @@ Last updated: 2026-11-16
 - **Validé par l'utilisateur sur l'émulateur** ; livré dans v1.0.9/vc12 (APK + AAB, 2026-11-09).
 - Astuce de reprod sur émulateur (page courte, 2 véhicules) : `adb shell settings put system font_scale 1.35+` rallonge la page pour que le contenu atteigne la bande ; remis à 1.0 après.
 
-**Reference docs:** [docs/architecture.md](docs/architecture.md) — endpoints, schemas, services, formulas | [docs/gap-analysis.md](docs/gap-analysis.md) — improvements & new ideas | [docs/TODO.md](docs/TODO.md) — prioritized checklist
+**Reference docs:** [docs/README.md](docs/README.md) — **index et tri de toute la doc** | [docs/flows-etats.md](docs/flows-etats.md) — checklist d'acceptation visuelle (flux × états × thème) | [docs/architecture.md](docs/architecture.md) — endpoints, schemas, services, formulas | [docs/etudes/gap-analysis.md](docs/etudes/gap-analysis.md) — improvements & new ideas | [docs/TODO.md](docs/TODO.md) — prioritized checklist
 
 ---
 
@@ -94,7 +94,7 @@ Last updated: 2026-11-16
 - **Features E85 (commit cfd7140)** : alerte froid (prévision hiver par ville via open-meteo, flag `has_flexfuel` dans le batch stats — 0 requête en plus, dédup des notifications en localStorage), filtre « Avec E85 » sur la liste des stations, écran « À la pompe » (PumpFillDialog : état réservoir déduit du dernier plein, mélange E10/E85 recommandé, 2 entrées sauvegardées d'un coup — le diluant en `fuel_type='essence'`).
 - **SEO-LLM (0 €, `docs/plan-seo-llm.md`)** : `robots.txt` (crawlers IA) + `llms.txt` + `llms-full.txt` (FAQ réponses directes : formule du mélange, 60–75 % hiver, +15–25 % surconsommation, kit 700–1000 € / 25 000 km). À faire : 3 pages FAQ statiques `/e85/*` + JSON-LD (~½ j, avant la mise en ligne Play).
 - **Android** : coque Capacitor v8 `fr.ouiouibaguette.vroomvroom`, APK debug (JDK 21, SDK dans `~/.local/android-tools`). Testé de bout en bout sur émulateur Pixel 7 : onboarding → véhicule → 4 pleins → stats live (Pleins/Conso/Total) + persistance au restart. **Côté serveur de l'utilisateur** : le mode server exige `https://localhost` dans `BACKEND_CORS_ORIGINS` du `.env.docker` déployé (+ `API_KEY` optionnel) + restart — l'origine de la WebView est `https://localhost` (cause de l'échec « on ne peut pas afficher les véhicules »). `.env.example` du repo à mettre à jour (pas encore fait).
-- **Étude marché (`docs/market-study-android.md`)** : Google Play en primaire (F-Droid optionnel), budget 0 € (frais Play 25 $ uniques, dons/Pro 2,50 € plus tard si traction), pas de VPS.
+- **Étude marché (`docs/etudes/market-study-android.md`)** : Google Play en primaire (F-Droid optionnel), budget 0 € (frais Play 25 $ uniques, dons/Pro 2,50 € plus tard si traction), pas de VPS.
 - Suites : frontend 332 vitest + `tsc -b` verts, backend 226 pytest verts. Non relancé depuis les changements 2 modes : `npm run test:full` (e2e + build prod).
 - **Détail UX noté** : les formulaires des dialogs (VehicleAddDialog…) conservent leur état entre fermetures/réouvertures (le Radix reste monté) — un utilisateur qui annule au milieu retrouve ses valeurs à la réouverture. À décider si c'est voulu.
 
@@ -129,7 +129,7 @@ Last updated: 2026-11-16
 
 L'utilisateur a rejeté les lignes « Au grade d'été (85 %) » : il veut **l'intervalle
 [min, max] d'éthanol de chaque saison affiché** (les stations ne sont pas
-obligatoirement au taux nominal). Plan validé dans `docs/plan-grade-e85-saisonnier.md`.
+obligatoirement au taux nominal). Le plan initial est archivé dans `docs/archive/plan-grade-e85-saisonnier.md` : la décision **inverse** a été appliquée (E85 = 85 % fixe toute l'année, pas de saisonnalité du grade).
 
 - **4 saisons** (table `E85_SEASONS` implicite dans `blend-math.ts`) : Été 1/5–30/9
   [85, 85] · Intersaison 1/10–31/10 [65, 75] · Hiver 1/11–15/3 [60, 75] ·
@@ -1171,7 +1171,7 @@ The `e85_fraction` reported in `SeasonStats` is the **average** fraction across 
 
 ### E85 = 85 % fixe, pas d'affichage de grade (après coupespecs)
 
-L'utilisateur a ajouté 2 specs de référence : `docs/spec-refaire-blendcalculator-etat-2026-04-26.md`
+L'utilisateur a ajouté 2 specs de référence : `docs/archive/spec-refaire-blendcalculator-etat-2026-04-26.md`
 (état `ae51eef`, 85 % en dur, tout inline) et `docs/spec-refaire-blendcalculator-etat-2026-08-15.md`
 (état `b398c72`, grade binaire 0.75/0.85, blend-math.ts). Choix : **la spec d'août
 (architecture) + 85 % fixe toute l'année (principe d'avril) + aucun affichage de
