@@ -73,8 +73,10 @@ Source de vérité : **[docs/palette.md](palette.md)** + bloc `:root` / `.dark` 
 `var(--c-blue)`, `var(--c-lilas)`, `var(--c-teal)`, `var(--c-rose)`,
 `var(--success-*)`, `var(--warning-*)`, `var(--error-*)`, `var(--info-*)`.
 
-**Interdit** (le contrôle automatisé `/tmp/audit_css2.py` doit remonter 0 anomalie) :
-`bg-green-*`, `text-red-*`, `hsl(...)`, hex hors palette, `text-white`, `bg-black`.
+**Interdit** — le contrôle `python3 scripts/audit-palette-classes.py` (racine du repo) doit
+remonter **`anomalies: 0`**, sinon il sort en code 1 : `bg-green-*`, `text-red-*`, `hsl(...)`,
+hex hors palette, `text-white`, `bg-black`, token `var(--…)` non défini dans `index.css`,
+et classe arbitraire cassée (`bg-[var(--x)]0`).
 
 Exceptions **assumées et documentées** (seules dérogations en vigueur) :
 
@@ -266,9 +268,9 @@ au runtime, c'est un fichier shadcn de 1485 lignes — laissé tel quel).
 4. **C6** — un véhicule **sans** prix d'achat ni plein : vérifier que le bloc « Coût de
    possession » est bien absent (et non affiché à 0 €). Décision à prendre : squelette ou
    absence assumée.
-5. **D5** — dans chaque dialogue contenant un Select (`Modifier le véhicule`, `Modifier la
-   maintenance`, `Bilan de période`, `Prix des stations`), vérifier que la liste s'ouvre bien
-   **au-dessus** du dialogue.
+5. **§3** — `python3 scripts/audit-palette-classes.py` doit afficher `anomalies: 0` ; il est
+   à lancer après **chaque** changement de couleur (les exceptions de marque sont dans la liste
+   `EXCEPTIONS` du script, pas dans le code).
 6. **F9** — alerte froid sur Android 16 : vérifier le prompt de notification, l'heure réglable
    et le message exact (avec le grade 60–75 % en hiver).
 7. **A3** — réinitialiser l'app et refaire le guide pas à pas (le calque `z-[200]` doit rester
@@ -277,8 +279,8 @@ au runtime, c'est un fichier shadcn de 1485 lignes — laissé tel quel).
    `Serveur injoignable (réseau/VPN, certificat, ou CORS)` avec l'API éteinte.
 9. **B10** — mode avion API éteinte : vérifier les 3 squelettes de carte, puis l'état d'erreur
    « Erreur lors du chargement des véhicules » + Réessayer (vérifié le 2026-11-16 sur Android 16).
-10. **§3** — relancer le contrôle automatisé des classes (0 anomalie attendue) après chaque
-   changement de couleur : `python3 /tmp/audit_css2.py`.
+10. **§3** — relancer le contrôle automatisé des classes après chaque changement de couleur
+    (`python3 scripts/audit-palette-classes.py` → `anomalies: 0`, vérifié le 2026-11-16).
 
 ---
 
@@ -314,4 +316,11 @@ c'est la version du repo qui fait foi.
    d'upload) y ont été commités accidentellement puis retirés des pointeurs de branche — mais
    **ils restent dans l'historique public**. À faire : changer le mot de passe MariaDB et
    régénérer `~/.keys/vroomvroom-upload.jks` avant tout envoi au Play Console.
-2. Le contrôle `react-refresh` de `ui/map.tsx` reste en avertissement préexistant (voir §13).
+2. Le contrôle `react-refresh` de `ui/map.tsx` est désactivé par un commentaire dans ce fichier
+   shadcn (voir §13) — aucun effet au runtime.
+3. **`backend/.venv` est un stub** (80 K, pas de `bin/`, paquets absents) : le serveur de types
+   signale « sqlalchemy / fastapi / alembic introuvable » sur **tous** les fichiers backend, sans
+   conséquence pour l'app (le backend tourne via Docker, cf. `CLAUDE.md`). Les commandes locales
+   `.venv/bin/alembic` et pytest exigent donc `docker compose run --rm -v ./backend:/app backend …`.
+   **Ne pas** recréer ce venv avec le Python 3.14 de la machine : les versions épinglées
+   (`fastapi==0.109.0`, `pydantic==2.5.3`) n'ont pas de roues pour 3.14.
