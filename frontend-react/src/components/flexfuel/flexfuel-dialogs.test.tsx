@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test/providers'
 import {
@@ -35,7 +35,6 @@ beforeEach(() => {
   Object.defineProperty(globalThis.navigator, 'onLine', { value: true, configurable: true })
   toastMock.success.mockClear()
   toastMock.error.mockClear()
-  vi.stubGlobal('confirm', vi.fn(() => true))
 })
 
 describe('E10ReferencePriceDialog', () => {
@@ -214,7 +213,7 @@ describe('FlexfuelConversionDialog', () => {
     expect(body.kit_cost).toBe(999)
   })
 
-  it('deletes a conversion only when the confirm() is accepted', async () => {
+  it('deletes a conversion only when the themed confirmation is accepted', async () => {
     const user = userEvent.setup()
     const router = installFetchRouter([
       [
@@ -228,15 +227,17 @@ describe('FlexfuelConversionDialog', () => {
     )
     await screen.findByRole('heading', { name: 'Modifier la conversion E85' })
 
-    // declined confirm: nothing happens
-    vi.stubGlobal('confirm', vi.fn(() => false))
+    // confirmation thémée refusée : rien ne se passe
     await user.click(screen.getByText('Supprimer'))
-    await new Promise((r) => setTimeout(r, 50))
+    const alert = await screen.findByRole('alertdialog')
+    await user.click(within(alert).getByRole('button', { name: 'Annuler' }))
     expect(byMethod(router, 'DELETE')).toHaveLength(0)
 
-    // accepted confirm: DELETE fires
-    vi.stubGlobal('confirm', vi.fn(() => true))
+    // confirmation thémée acceptée : DELETE part
     await user.click(screen.getByText('Supprimer'))
+    const alert2 = await screen.findByRole('alertdialog')
+    expect(within(alert2).getByText('Supprimer la conversion FlexFuel ?')).toBeInTheDocument()
+    await user.click(within(alert2).getByRole('button', { name: 'Supprimer' }))
     await vi.waitFor(() =>
       expect(toastMock.success).toHaveBeenCalledWith('Conversion supprimée'),
     )

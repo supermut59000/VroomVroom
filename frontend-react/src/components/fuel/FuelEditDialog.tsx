@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -32,6 +32,7 @@ import { useOffline } from '@/hooks/use-offline'
 import { ApiError } from '@/lib/api'
 import { isFuelTypeCompatible } from '@/lib/constants'
 import { NearbyStationsList } from './NearbyStationsList'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import type { FuelEntry } from '@/types'
 
 const schema = z.object({
@@ -92,13 +93,20 @@ export function FuelEditDialog({ entry, vehicleId, onClose }: FuelEditDialogProp
     selectedFuelType &&
     !isFuelTypeCompatible(vehicle.fuel_type, selectedFuelType)
 
+  // Baisse de compteur : confirmation thémée (remplace window.confirm) avant d'envoyer.
+  const [pendingEdit, setPendingEdit] = useState<FormData | null>(null)
+
   const onSubmit = async (data: FormData) => {
     if (!entry) return
-    const allowOdometerDecrease = data.odometer_reading < entry.odometer_reading
-    if (
-      allowOdometerDecrease &&
-      !confirm('Le compteur est inférieur au relevé enregistré. Confirmer cette correction ?')
-    ) return
+    if (data.odometer_reading < entry.odometer_reading) {
+      setPendingEdit(data)
+      return
+    }
+    await commitEdit(data, false)
+  }
+
+  const commitEdit = async (data: FormData, allowOdometerDecrease: boolean) => {
+    if (!entry) return
 
     try {
       await updateFuelEntry.mutateAsync({
@@ -151,6 +159,7 @@ export function FuelEditDialog({ entry, vehicleId, onClose }: FuelEditDialogProp
   }
 
   return (
+    <>
     <Dialog open={entry !== null} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="flex max-h-[90vh] flex-col sm:max-w-lg">
         <DialogHeader>
@@ -304,5 +313,17 @@ export function FuelEditDialog({ entry, vehicleId, onClose }: FuelEditDialogProp
         </form>
       </DialogContent>
     </Dialog>
+
+    <ConfirmDialog
+      message={pendingEdit ? 'Le compteur est inférieur au relevé enregistré. Confirmer cette correction ?' : null}
+      onCancel={() => setPendingEdit(null)}
+      onConfirm={async () => {
+        if (!pendingEdit) return
+        const data = pendingEdit
+        setPendingEdit(null)
+        await commitEdit(data, true)
+      }}
+    />
+    </>
   )
 }

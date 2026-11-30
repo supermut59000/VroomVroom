@@ -1,4 +1,4 @@
-import { useEffect, useCallback, useRef } from 'react'
+import { useEffect, useCallback, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -43,6 +43,7 @@ import { useOffline } from '@/hooks/use-offline'
 import { ApiError } from '@/lib/api'
 import { isFuelTypeCompatible } from '@/lib/constants'
 import { NearbyStationsList } from './NearbyStationsList'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import type { StationPrices } from '@/hooks/use-nearby-stations'
 
 const schema = z.object({
@@ -121,20 +122,41 @@ export function FuelAddDialog({ vehicleId, onClose, modal = true }: FuelAddDialo
     selectedFuelType &&
     !isFuelTypeCompatible(vehicle.fuel_type, selectedFuelType)
 
+  // Compteur identique ou inférieur : confirmation thémée (window.confirm s'affichait
+  // en boîte système blanche hors design sur Android), formulaire gardé en attente.
+  // Un compteur inférieur doit remonter au backend comme allow_odometer_decrease,
+  // sinon la confirmation est un mensonge et la création 422 de toute façon.
+  const [pendingFill, setPendingFill] = useState<{
+    message: string
+    data: FormData
+    allowDecrease: boolean
+  } | null>(null)
+
   const onSubmit = async (data: FormData) => {
     if (!vehicleId) return
 
-    // Check odometer — a confirmed lower reading (backfill, odometer swap)
-    // must actually reach the backend as allow_odometer_decrease, otherwise
-    // the confirm is a lie and the create 422s anyway.
-    let allowOdometerDecrease = false
     if (latestEntry && data.odometer_reading < latestEntry.odometer_reading) {
-      if (!confirm('Le compteur est inférieur au dernier relevé. Continuer ?')) return
-      allowOdometerDecrease = true
+      setPendingFill({
+        message: 'Le compteur est inférieur au dernier relevé. Continuer ?',
+        data,
+        allowDecrease: true,
+      })
+      return
     }
     if (latestEntry && data.odometer_reading === latestEntry.odometer_reading) {
-      if (!confirm('Le compteur est identique au dernier relevé. Continuer ?')) return
+      setPendingFill({
+        message: 'Le compteur est identique au dernier relevé. Continuer ?',
+        data,
+        allowDecrease: false,
+      })
+      return
     }
+
+    await commitFill(data, false)
+  }
+
+  const commitFill = async (data: FormData, allowOdometerDecrease: boolean) => {
+    if (!vehicleId) return
 
     const payload = {
       vehicle_id: vehicleId,
@@ -226,6 +248,7 @@ export function FuelAddDialog({ vehicleId, onClose, modal = true }: FuelAddDialo
   const open = vehicleId !== null
 
   return (
+    <>
     <Dialog open={open} modal={modal} onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         className="flex max-h-[90vh] flex-col sm:max-w-lg"
@@ -407,5 +430,17 @@ export function FuelAddDialog({ vehicleId, onClose, modal = true }: FuelAddDialo
         </form>
       </DialogContent>
     </Dialog>
+
+    <ConfirmDialog
+      message={pendingFill?.message ?? null}
+      onCancel={() => setPendingFill(null)}
+      onConfirm={async () => {
+        if (!pendingFill) return
+        const { data, allowDecrease } = pendingFill
+        setPendingFill(null)
+        await commitFill(data, allowDecrease)
+      }}
+    />
+    </>
   )
 }

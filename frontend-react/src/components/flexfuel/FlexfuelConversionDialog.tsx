@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
 import { Leaf } from 'lucide-react'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import {
   Dialog,
   DialogContent,
@@ -113,8 +115,13 @@ export function FlexfuelConversionDialog({
     }
   }
 
-  const handleDelete = async () => {
-    if (!confirm('Supprimer la conversion FlexFuel ?')) return
+  // Suppression : confirmation thémée (remplace window.confirm).
+  const [confirmDelete, setConfirmDelete] = useState(false)
+
+  const handleDelete = () => setConfirmDelete(true)
+
+  const doDelete = async () => {
+    setConfirmDelete(false)
     try {
       await deleteConversion.mutateAsync()
       toast.success('Conversion supprimée')
@@ -125,6 +132,7 @@ export function FlexfuelConversionDialog({
   }
 
   return (
+    <>
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
@@ -207,5 +215,14 @@ export function FlexfuelConversionDialog({
         </form>
       </DialogContent>
     </Dialog>
+
+    <ConfirmDialog
+      message={confirmDelete ? 'Supprimer la conversion FlexFuel ?' : null}
+      confirmLabel="Supprimer"
+      danger
+      onCancel={() => setConfirmDelete(false)}
+      onConfirm={doDelete}
+    />
+    </>
   )
 }

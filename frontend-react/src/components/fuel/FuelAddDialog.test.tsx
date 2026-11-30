@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test/providers'
 import { installFetchRouter, json, baseRoutes, latestEntry1, conversion1 } from '@/test/fixtures'
@@ -123,7 +123,6 @@ beforeEach(() => {
   toastMock.success.mockClear()
   toastMock.error.mockClear()
   toastMock.info.mockClear()
-  vi.stubGlobal('confirm', vi.fn(() => true))
 })
 
 describe('FuelAddDialog', () => {
@@ -241,8 +240,6 @@ describe('FuelAddDialog', () => {
 
   it('odometer lower than latest: confirmed decrease → ?allow_odometer_decrease=true on the POST', async () => {
     const user = userEvent.setup()
-    const confirmMock = vi.fn(() => true)
-    vi.stubGlobal('confirm', confirmMock)
     const { router } = renderFuel([...okFuelRoutes, ...baseRoutes])
     await screen.findByRole('heading', { name: 'Ajouter un plein' })
     const fields = fuelFields()
@@ -250,22 +247,49 @@ describe('FuelAddDialog', () => {
     await fillForm(user, fields, '19900') // latest is 20000
     await user.click(screen.getByRole('button', { name: 'Ajouter' }))
 
-    expect(confirmMock).toHaveBeenCalledWith('Le compteur est inférieur au dernier relevé. Continuer ?')
+    // confirmation thémée de l'app (plus de window.confirm, boîte système blanche)
+    const alert = await screen.findByRole('alertdialog')
+    expect(
+      within(alert).getByText('Le compteur est inférieur au dernier relevé. Continuer ?'),
+    ).toBeInTheDocument()
+    await user.click(within(alert).getByRole('button', { name: 'Continuer' }))
+
     await vi.waitFor(() => expect(fuelPost(router)).not.toBeNull())
     const post = fuelPost(router)!
     expect(post.url).toContain('allow_odometer_decrease=true')
     expect(post.body.allowOdometerDecrease).toBeUndefined()
   })
 
-  it('odometer lower than latest: declined confirm → no POST, dialog stays open', async () => {
+  it('odometer identical to latest (pump blend): themed confirmation, no decrease flag', async () => {
     const user = userEvent.setup()
-    vi.stubGlobal('confirm', vi.fn(() => false))
+    const { router } = renderFuel([...okFuelRoutes, ...baseRoutes])
+    await screen.findByRole('heading', { name: 'Ajouter un plein' })
+    const fields = fuelFields()
+
+    await fillForm(user, fields, '20000') // même compteur que le dernier relevé
+    await user.click(screen.getByRole('button', { name: 'Ajouter' }))
+
+    const alert = await screen.findByRole('alertdialog')
+    expect(
+      within(alert).getByText('Le compteur est identique au dernier relevé. Continuer ?'),
+    ).toBeInTheDocument()
+    await user.click(within(alert).getByRole('button', { name: 'Continuer' }))
+
+    await vi.waitFor(() => expect(fuelPost(router)).not.toBeNull())
+    expect(fuelPost(router)!.url).not.toContain('allow_odometer_decrease')
+  })
+
+  it('odometer lower than latest: declined confirmation → no POST, form still open', async () => {
+    const user = userEvent.setup()
     const { router } = renderFuel([...okFuelRoutes, ...baseRoutes])
     await screen.findByRole('heading', { name: 'Ajouter un plein' })
     const fields = fuelFields()
 
     await fillForm(user, fields, '19900')
     await user.click(screen.getByRole('button', { name: 'Ajouter' }))
+
+    const alert = await screen.findByRole('alertdialog')
+    await user.click(within(alert).getByRole('button', { name: 'Annuler' }))
 
     expect(fuelPost(router)).toBeNull()
     expect(screen.getByRole('heading', { name: 'Ajouter un plein' })).toBeInTheDocument()
