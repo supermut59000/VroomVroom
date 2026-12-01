@@ -74,17 +74,7 @@ référence dès le premier plein. Les prix observés ensuite s'ajoutent manuell
 *Autonomie estimée par saison (villes/route), projection « Si 100 % Essence /
 Si 100 % E85 » (ex. ~450 km plein E85), mix réel de la saison, suivi assurance.*
 
-### 3.4 Alerte froid (bouton flocon du header)
-
-![Alerte froid](assets/11-alerte-froid.png)
-*Prévision open-meteo par commune : si la température du matin passe sous le seuil
-(5 °C par défaut, heure paramétrable), notification + conseil. Le message est :
-« {ville} {heure} : {temp} °C prévu : **ajoutez de l'E10 pour faciliter les
-démarrages à froid** » (+ « grade E85 60 – 75 % en cette période » en hiver,
-1er novembre – 15 mars). L'alerte nécessite l'app ouverte depuis la veille
-(limitation Android des notifications planifiées sans accès en arrière-plan).*
-
-### 3.5 Stations E85 (bouton pompe du header)
+### 3.4 Stations E85 (bouton pompe du header)
 
 ![Stations E85](assets/12-stations-e85.png)
 *Prix officiels des stations autour de ta position (GPS) ou d'une ville, rayon
@@ -95,28 +85,23 @@ les stations avec du E85 et affiche le prix E85 de chacune.*
 ## 4. Permissions de l'application (extraites de l'APK compilée)
 
 ```
-android.permission.INTERNET                        ← prix des stations, météo, routage,
+android.permission.INTERNET                        ← prix des stations, routage,
                                                        mode serveur
 android.permission.ACCESS_COARSE_LOCATION          ← recherche de stations GPS,
 android.permission.ACCESS_FINE_LOCATION              position des pleins (install-time,
                                                        pas de prompt)
-android.permission.POST_NOTIFICATIONS              ← alerte froid / rappels
-                                                       (prompt Android 13+)
-android.permission.RECEIVE_BOOT_COMPLETED          ← plugin notifications : re-planifier
-                                                       après redémarrage
-android.permission.WAKE_LOCK                       ← plugin notifications : déclencher à
-                                                       l'heure exacte
-android.permission.SCHEDULE_EXACT_ALARM            ← notifications à heure fixe
-fr.ouiouibaguette.vroomvroom.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION  ← interne plugin
+fr.ouiouibaguette.vroomvroom.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION  ← interne Capacitor
 ```
+
+Plus AUCUNE autorisation de notification depuis le 2026-12-01 : `POST_NOTIFICATIONS`,
+`RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK` et `SCHEDULE_EXACT_ALARM` venaient du plugin
+`@capacitor/local-notifications`, supprimé avec la feature alerte froid.
 
 **Déclarer sur le Play Store** (rubrique « Permissions ») :
 - **Position** (approx. et précise) — « Recherche des stations à proximité et
   enregistrement de la position de tes pleins. »
-- **Affichage de notifications** — « Alerte froid (E10 à ajouter avant les vagues de
-  froid) et rappels de maintenance. »
-- **Réseau / Internet** — « Prix des carburants (data.economie.gouv.fr), prévisions
-  météo (open-meteo.com), calcul des itinéraires (Valhalla/OSRM), mode serveur. »
+- **Réseau / Internet** — « Prix des carburants (data.economie.gouv.fr), calcul des
+  itinéraires (Valhalla/OSRM), mode serveur. »
 
 **Non utilisées** (à cocher « non » si le formulaire le demande) : SMS, contacts,
 appels, caméra, micro, photos/stockage, comptes, identifiants. Les données de
@@ -127,14 +112,12 @@ l'app restent sur le téléphone (mode local) ou partent vers ton propre serveur
 
 Vérifié sur émulateur (captures ci-dessus) : onboarding, CRUD véhicule + 4 pleins,
 stats live (bug d'invalidation corrigé), calculateur (seuils km + autonomie),
-seed E10, alerte froid (flux open-meteo), stations + filtre E85 + temps de
+seed E10, stations + filtre E85 + temps de
 trajet, panneau don, déverrouillage serveur, persistance IndexedDB.
-352 tests unitaires/front + 226 tests backend, et un diff différentiel
+343 tests unitaires/front + 226 tests backend, et un diff différentiel
 backend-réel ↔ port-local : 0 écart de valeur sur 19 endpoints.
 
 Limitations connues :
-- L'alerte froid planifiée exige l'app ouverte depuis la veille (contrainte
-  Android ; pas de foreground service par design).
 - Le datalist de villes du WebView d'émulateur est capricieux (sélection au
   clavier) ; sur téléphone réel la sélection se fait normalement. Le code postal
   (ex. 69002) est plus fiable que le nom.

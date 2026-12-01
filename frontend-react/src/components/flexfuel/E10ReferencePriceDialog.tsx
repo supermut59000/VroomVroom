@@ -10,6 +10,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { DateSelect } from '@/components/ui/date-select'
 import { Separator } from '@/components/ui/separator'
 import {
   useE10ReferencePrices,
@@ -75,34 +76,31 @@ export function E10ReferencePriceDialog({
         </DialogHeader>
 
         {/* Add form */}
-        <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
+        <div className="space-y-2">
           <div className="space-y-1">
             <Label className="text-xs">Date</Label>
-            <Input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="h-9"
-            />
+            <DateSelect value={date} onValueChange={setDate} />
           </div>
-          <div className="space-y-1">
-            <Label className="text-xs">Prix/L (&euro;)</Label>
-            <Input
-              type="number"
-              step="0.001"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              placeholder="1.659"
-              className="h-9"
-            />
+          <div className="grid grid-cols-[1fr_auto] items-end gap-2">
+            <div className="space-y-1">
+              <Label className="text-xs">Prix/L (&euro;)</Label>
+              <Input
+                type="number"
+                step="0.001"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                placeholder="1.659"
+                className="h-9"
+              />
+            </div>
+            <Button
+              size="sm"
+              onClick={handleAdd}
+              disabled={createPrice.isPending || !price}
+            >
+              Ajouter
+            </Button>
           </div>
-          <Button
-            size="sm"
-            onClick={handleAdd}
-            disabled={createPrice.isPending || !price}
-          >
-            Ajouter
-          </Button>
         </div>
 
         <Separator />

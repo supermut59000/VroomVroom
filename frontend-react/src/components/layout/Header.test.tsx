@@ -82,20 +82,7 @@ describe('Header', () => {
     expect(screen.getByRole('button', { name: 'Changer le thème' })).toBeInTheDocument()
   })
 
-  it('cold-alert button is hidden without a flexfuel vehicle, shown with one', async () => {
-    installFetchRouter(baseRoutes) // stats1.has_flexfuel = false
-    render(
-      <ThemeProvider attribute="class" defaultTheme="system" storageKey="vroomvroom-theme">
-        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-          <Header />
-        </QueryClientProvider>
-      </ThemeProvider>,
-    )
-    expect(await screen.findByRole('button', { name: 'Prix des stations' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Alerte froid' })).toBeNull()
-  })
-
-  it('shows the cold-alert button when a vehicle has a flexfuel conversion', async () => {
+  it('no cold-alert entry point left in the header (feature removed 2026-12-01)', async () => {
     installFetchRouter([
       ['/vehicles/stats/batch', () => json({ '1': { ...stats1, has_flexfuel: true } })],
       ...baseRoutes,
@@ -107,7 +94,8 @@ describe('Header', () => {
         </QueryClientProvider>
       </ThemeProvider>,
     )
-    expect(await screen.findByRole('button', { name: 'Alerte froid' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Prix des stations' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Alerte froid/ })).toBeNull()
   })
 
   it('station dialog is closed until its button is clicked', () => {

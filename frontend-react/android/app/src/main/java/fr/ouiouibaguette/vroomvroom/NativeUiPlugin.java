@@ -10,20 +10,19 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
- * Aligne le mode nuit ANDROID (donc les fenetres natives : selecteur de date,
- * dialogues systeme, fond de fenetre, splash) sur le theme choice dans L'APP.
+ * Aligne le mode nuit ANDROID (donc les fenetres natives : dialogues systeme,
+ * fond de fenetre, splash) sur le theme choisi dans L'APP.
  *
- * Sans ça, un selecteur de date <input type="date"> s'ouvre en panneau blanc
- * dans une app sombre : le WebView ne peut pas themed ces fenetres natives.
+ * Sans ça, un controle delegue a Android s'ouvre en panneau clair dans une app
+ * sombre : le WebView ne peut pas themed ces fenetres. Le choix est persiste en
+ * SharedPreferences pour etre applique AVANT le premier dessin de l'activite
+ * (voir MainActivity) : aucun clignotement au lancement.
  *
- * Le choix est persiste en SharedPreferences pour etre applique AVANT le premier
- * dessin de l'activite (voir MainActivity) : aucun clignotement au lancement.
- * Une recreation de l'activite n'a lieu que quand l'utilisateur change de theme
- * (bouton accessible uniquement quand aucun dialogue n'est ouvert : aucune saisie
- * n'est perdue).
+ * Les methodes de plugin tournent sur un thread de service : tout ce qui touche
+ * l'UI passe par runOnUiThread (sinon CalledFromWrongThreadException).
  */
-@CapacitorPlugin(name = "AppTheme")
-public class AppThemePlugin extends Plugin {
+@CapacitorPlugin(name = "NativeUi")
+public class NativeUiPlugin extends Plugin {
 
     static final String PREFS = "vv-theme";
     static final String KEY = "mode";
@@ -46,9 +45,6 @@ public class AppThemePlugin extends Plugin {
 
         int target = nightMode(mode);
         if (AppCompatDelegate.getDefaultNightMode() != target) {
-            // Les methodes de plugin Capacitor tournent sur un thread de service :
-            // changer le mode nuit (et donc reconfigurer l'activite) depuis ce thread
-            // fait planter le WebView (CalledFromWrongThreadException). Passage par l'UI.
             getActivity().runOnUiThread(() -> AppCompatDelegate.setDefaultNightMode(target));
         }
         call.resolve();

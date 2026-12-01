@@ -43,7 +43,7 @@ const GUIDE: { title: string; text: string }[] = [
   },
   {
     title: 'E85',
-    text: 'Dans les détails du véhicule, enregistrez la conversion (coût du kit, date) pour débloquer « À la pompe », l’alerte froid et la rentabilité.',
+    text: 'Dans les détails du véhicule, enregistrez la conversion (coût du kit, date) pour débloquer « À la pompe » et la rentabilité.',
   },
   {
     title: 'À la pompe',

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Plus, Car, RefreshCw, Fuel, Snowflake, X } from 'lucide-react'
+import { Plus, Car, RefreshCw, Fuel } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -16,7 +16,6 @@ import {
   TOUR_OPEN_FUEL_EVENT,
 } from '@/lib/tutorial'
 import { useOffline } from '@/hooks/use-offline'
-import { useColdAlert } from '@/hooks/use-cold-alert'
 import { VehicleGrid } from '@/components/vehicles/VehicleGrid'
 import { VehicleAddDialog } from '@/components/vehicles/VehicleAddDialog'
 import { VehicleDetailsDialog } from '@/components/vehicles/VehicleDetailsDialog'
@@ -31,8 +30,6 @@ import { seedE10BasePriceIfNeeded } from '@/lib/e10-seed'
 export function Dashboard() {
   const { data: vehicles, isLoading, error, refetch } = useVehicles()
   const { queue: offlineQueue } = useOffline()
-  const { message: coldAlertMessage } = useColdAlert()
-  const [coldBannerOpen, setColdBannerOpen] = useState(true)
 
   // Dialog state
   const [addVehicleOpen, setAddVehicleOpen] = useState(false)
@@ -149,23 +146,6 @@ export function Dashboard() {
 
   return (
     <div className="space-y-6">
-      {coldAlertMessage && coldBannerOpen && (
-        <div className="flex items-start justify-between gap-2 rounded-md border border-[var(--c-blue)]/40 bg-[var(--tag-info-bg)] px-3 py-2 text-sm text-[var(--tag-info-text)]">
-          <span className="flex items-center gap-2">
-            <Snowflake className="h-4 w-4 shrink-0" />
-            {coldAlertMessage}
-          </span>
-          <button
-            type="button"
-            onClick={() => setColdBannerOpen(false)}
-            aria-label="Fermer l'alerte"
-            className="shrink-0"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
-
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-xl sm:text-2xl font-bold tracking-tight">
           Mes véhicules ({vehicles.length})

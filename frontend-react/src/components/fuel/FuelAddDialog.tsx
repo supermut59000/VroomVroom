@@ -45,6 +45,7 @@ import { isFuelTypeCompatible } from '@/lib/constants'
 import { NearbyStationsList } from './NearbyStationsList'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import type { StationPrices } from '@/hooks/use-nearby-stations'
+import { DateSelect } from '@/components/ui/date-select'
 
 const schema = z.object({
   fueling_date: z.string().min(1, 'Date requise'),
@@ -270,12 +271,17 @@ export function FuelAddDialog({ vehicleId, onClose, modal = true }: FuelAddDialo
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-1 flex-col overflow-hidden">
           <div className="flex-1 space-y-4 overflow-y-auto pr-1">
 
-          {/* Row 1: date + odometer + GPS button */}
-          <div className="grid grid-cols-[1fr_1fr_auto] gap-2 items-end">
-            <div className="space-y-2">
-              <Label htmlFor="fuel-date">Date *</Label>
-              <Input id="fuel-date" type="date" {...form.register('fueling_date')} />
-            </div>
+          {/* Date sur sa propre ligne (jour / mois / annee) */}
+          <div className="space-y-2">
+            <Label htmlFor="fuel-date">Date *</Label>
+            <DateSelect
+              name="Date"
+              value={form.watch('fueling_date')}
+              onValueChange={(v) => form.setValue('fueling_date', v, { shouldValidate: true })}
+            />
+          </div>
+          {/* Compteur + GPS */}
+          <div className="grid grid-cols-[1fr_auto] gap-2 items-end">
             <div className="space-y-2">
               <Label htmlFor="fuel-odometer">
                 Compteur *

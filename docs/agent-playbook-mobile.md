@@ -500,6 +500,52 @@ et les PNG du splash ; il sort en code 1 si une couleur sort de la palette défi
 
 ---
 
+### 5.14 Le sélecteur de date de la WebView ne s'affiche pas → `DateSelect` dans l'app (résolu v1.1.4)
+
+`<input type="date">` est déléggué par Chromium à une fenêtre de date. Dans notre WebView
+(Android 16) ce panneau est **inutilisable** : en-tête « 2026 / Tue, Dec 1 » puis **aucune grille
+ de jours**, accents teal hors palette, texte blanc sur gris. Le mode nuit aligné (§5.13) le rend
+ sombre mais ne le rend pas fonctionnel.
+
+**Ce qui a été essayé et écarté** (ne pas reproduire) : ouvrir soi-même le `DatePickerDialog`
+d'Android depuis un plugin Capacitor. La fenêtre s'affiche bien (seconde fenêtre `MainActivity`
+dans `dumpsys window`, boutons « OK / Annuler », fond sombre quand l'app est sombre) mais **sa
+grille de calendrier reste vide** sur l'image système de l'émulateur, avec les deux parents testés
+(`Theme.AppCompat.DayNight.Dialog.MinWidth` — AppCompat ne fournit pas `android:datePickerStyle` —
+puis `Theme.DeviceDefault[.Light].Dialog.MinWidth`). Diagnostic utile : un `Toast` dans la méthode
+de plugin prouve qu'elle est appelée — c'est le widget qui est cassé, pas le pont. Un rendu qu'on
+ne peut pas vérifier sur la machine de test n'est pas livré.
+
+**En place** : `components/ui/date-select.tsx` + `lib/date-parts.ts` — trois Select de l'app
+(jour / mois / année), valeur ISO `yyyy-mm-dd` identique à celle de l'input natif pour
+react-hook-form et pour l'API. Les 16 champs `type="date"` remplacés par
+`value={form.watch('champ')}` + `onValueChange={(v) => form.setValue('champ', v, { shouldValidate: true })}`.
+
+- `min` / `max` existants conservés en props (PeriodStatsDialog : Début ≤ Fin) et **borne basse par
+  défaut 1980** : sinon éditer un plein de 2014 le ramenait à la borne basse (perte de données).
+  Test dédié dans `date-parts.test.ts`.
+- Un dialogue avec deux champs date passe `name="…"` à `DateSelect` : les `aria-label` deviennent
+  « Date — Jour » / « Prochaine maintenance — Année » (sinon `getByRole` est ambigu, côté tests
+  comme côté lecteur d'écran).
+- Cellules trop étroites : `col-span-2` (la date prend sa ligne). Ligne 1 de « Ajouter un plein » :
+  `grid-cols-[1fr_1fr_auto]` → date seule puis `grid-cols-[1fr_auto]` (compteur + GPS).
+- `lib/date-parts.ts` séparé du composant : un fichier qui exporte composants **et** fonctions
+  déclenche `react-refresh/only-export-components`.
+- Piloter un Select dans un test : `user.click(trigger)` → `findByRole('option', { name })` →
+  `user.click(option)`. Trois interactions d'affilée = ~2 s : dans une suite complète le test peut
+  dépasser le `testTimeout` de 5 s → timeout explicite `it(..., 15000)`.
+
+**Piège de pipeline (fait perdre un build) :** l'ordre est `vite build` → **`cap sync android`** →
+`gradlew assembleRelease`. Un `cap sync` lancé AVANT le build embarque le bundle précédent : l'APK
+est rebuilt, signé, versionCode correct… et l'app affiche toujours l'ancienne interface. Vérifier
+avec `grep -rlc "<texte supprimé>" android/app/src/main/assets/public/assets/*.js`.
+
+**Contrôle** : `aapt2 dump badging <apk> | grep uses-permission` — après le retrait de
+`@capacitor/local-notifications` il ne reste que INTERNET, ACCESS_COARSE_LOCATION,
+ACCESS_FINE_LOCATION et la permission interne Capacitor.
+
+---
+
 ## 6. Pièges transverses (à connaître par cœur)
 
 1. **Le cache de téléchargement** : nouveau nom de fichier à chaque release (§3.3).
@@ -532,7 +578,7 @@ et les PNG du splash ; il sort en code 1 si une couleur sort de la palette défi
 
 ## 7. Checklist « c'est fini » (à cocher avant de répondre à l'utilisateur)
 
-- [ ] `cd frontend-react && bunx vitest run` → **363 tests verts** (ou plus, aucune régression)
+- [ ] `cd frontend-react && bunx vitest run` → **348 tests verts** (ou plus, aucune régression)
 - [ ] `bun run build` → OK (aucune erreur TS, y compris imports inutilisés)
 - [ ] `bunx cap sync android` exécuté si du code web a changé
 - [ ] `./gradlew assembleRelease bundleRelease` → BUILD SUCCESSFUL
@@ -561,6 +607,7 @@ et les PNG du splash ; il sort en code 1 si une couleur sort de la palette défi
 | Bande de statut incohérente entre appareils | stratégie d'insets Capacitor | §5.2 (pass-through + `--sat`) |
 | Horloge illisible | mapping `StatusBarStyle` inversé | §5.2 |
 | Popup de suggestion blanche | `<datalist>` natif | §5.6 (liste custom) |
+| Panneau de date sans calendrier | délégation Chromium / widget `DatePicker` cassé | §5.14 (`DateSelect`, trois Select) |
 | « Suivant » du tutoriel sans effet | dialog modal (`inert`) + z-index | §5.5 |
 
 ---

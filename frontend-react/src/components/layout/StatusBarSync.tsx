@@ -35,7 +35,7 @@ export function StatusBarSync() {
     const native = Capacitor as unknown as {
       Plugins?: Record<string, { setMode?: (o: { mode: ThemeMode }) => Promise<void> }>
     }
-    native.Plugins?.AppTheme?.setMode?.({ mode })?.catch(() => {})
+    native.Plugins?.NativeUi?.setMode?.({ mode })?.catch(() => {})
   }, [dark, effective])
 
   return null

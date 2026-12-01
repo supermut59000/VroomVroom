@@ -20,6 +20,37 @@ Last updated: 2026-11-16
 - **Itération pastel (demande utilisateur)** : l'indigo est écarté (primaire neutre zinc #18181b/#fbfbfb) ; sémantique pastel : éthanol #81c784/#a5d6a7, partiel #ffb74d/#ffcc80 ; 4 pastels graphiques #7baaf7/#b39ddb/#4db6ac/#f48fb1 (nuit éclaircies D) ; pastilles tags fond teinté+texte (brief pour ethanol/partiel, D pour les 4 infos) ; **plein partiel = bande latérale gauche colorée, puce « Partiel » neutre** (choix utilisateur, réintègre la border-l-4 supprimée par le détecteur — brief wins) ; audit complet : plus aucune couleur de hue Tailwind ni hsl/hex en dur dans les composants (toasts sonner mappés, FUEL_COLOR + charts sur variables, map markers, boutons Play/Google Maps documentés comme exceptions de marque) ; `docs/palette.md` réécrit (règle : toute couleur visible vient du fichier palette).
 - **SwipeableCard** : le panneau « Modifier » était `bg-muted` (invisible sur la carte zinc) → `bg-[var(--c-blue)]` + texte `#18181b` (panneau « Supprimer » reste `--destructive`) ; concerne l'historique carburant ET la maintenance (même composant). Vérifié sur émulateur (glissement en cours, panneau bleu visible).
 
+## Session log — 2026-12-01 — Alerte froid supprimée + sélecteur de date natif Android
+- **Alerte froid supprimée** (demande utilisateur : « elle ne sert à rien ») : `ColdAlertDialog`,
+  `hooks/use-cold-alert.ts`, `lib/cold-alert.ts`, `lib/notify.ts` (+ 3 tests), bouton flocon du
+  Header, bannière du Dashboard, clés `t.coldAlert.*`, dépendance `@capacitor/local-notifications`.
+  L'APK ne déclare plus aucune permission de notification (`POST_NOTIFICATIONS`,
+  `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `SCHEDULE_EXACT_ALARM`), vérifié par `aapt2 dump badging`.
+  `has_flexfuel` est conservé (il gate « À la pompe » et la rentabilité). Spec déplacée dans
+  `docs/archive/`. **Toutes les mentions « alerte froid » de ce fichier sont de l'historique : la
+  feature n'existe plus.**
+- **Le « truc chelou » restant sur la date** : le panneau que Chromium dessinait pour
+  `<input type="date">` dans la WebView est **inutilisable** (aucune grille de jours, accents teal,
+  texte blanc sur gris), en jour comme en nuit. Le calendrier natif d'Android a bien été
+  implémenté (`NativeUiPlugin.pickDate` + `@style/VvDatePicker`, AppCompat puis DeviceDefault) :
+  la fenêtre s'ouvre mais **sa grille reste vide** sur l'image système Android 16 de l'émulateur →
+  **réglé dans l'app** par `components/ui/date-select.tsx` + `lib/date-parts.ts` : trois Select
+  (jour / mois / année), valeur ISO inchangée pour react-hook-form et l'API, sur les **16** champs
+  date. Borne basse par défaut 1980 (ne jamais ramener un plein de 2014 à aujourd'hui), `min`/`max`
+  conservés, `name="…"` pour des `aria-label` non ambigus. Le code Java `pickDate` a été retiré
+  (seul `setMode` reste dans `NativeUiPlugin`).
+- **Vérifié sur l'émulateur (v1.1.4 installée)** : header à 3 icônes (plus de flocon) ; « Ajouter un
+  plein » = Date sur sa ligne (`1 ▾ / décembre ▾ / 2026 ▾`) puis Compteur + GPS ; la liste du mois
+  s'ouvre au-dessus du dialogue, défile, et la valeur change (décembre → novembre) ; rendu conforme
+  en jour (bande `#f4f4f5`) comme en nuit (bande `#09090b`, cartes `#18181b`).
+- **Piège de pipeline rencontré** : `cap sync` lancé avant `vite build` embarque le bundle
+  précédent — APK rebuild, bonne version, vieille interface. Ajouté au playbook §5.14.
+- **v1.1.4 / versionCode 17** : `dist/VroomVroom-v1.1.4.apk` (3 716 348 B) + `.aab`, clé inchangée,
+  348 tests vitest (21 suppressions, 5 nouveaux sur `date-parts`), `tsc -b`/`vite build` verts,
+  audits palette 0 / 0. Permissions de l'APK : INTERNET + 2 localisation + 1 interne Capacitor.
+- Docs : `docs/flows-etats.md` §17 + §14 + F9 + B2, `docs/agent-playbook-mobile.md` §5.14,
+  `docs/app-android-utilisation.md` (permissions Play Store, capture supprimée), `docs/README.md`.
+
 ## Session log — 2026-11-16 (suite) — Couche NATIVE Android : la source du « truc chelou sur l'horloge »
 - **Le vrai coupable n'était pas le CSS** : `<input type="date">` et `<input type="time">` sont
   délégués par la WebView à Android (panneau de date Material, **cadran d'horloge**). Ces fenêtres

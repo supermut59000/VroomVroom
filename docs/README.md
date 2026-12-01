@@ -21,7 +21,6 @@
 |---|---|
 | [`architecture.md`](architecture.md) | endpoints, schémas, services, formules |
 | [`spec-refaire-blendcalculator-etat-2026-08-15.md`](spec-refaire-blendcalculator-etat-2026-08-15.md) | calculateur E85 / mélange (version **en vigueur**) |
-| [`spec-alerte-froid-et-filtre-e85.md`](spec-alerte-froid-et-filtre-e85.md) | alerte froid + filtre E85 des stations |
 | [`app-android-utilisation.md`](app-android-utilisation.md) | permissions de l'APK, captures de tests, modes local/serveur (utile Play Store) |
 | [`plan-seo-llm.md`](plan-seo-llm.md) | travail **non fait** : `robots.txt`, `llms.txt`, pages FAQ |
 | [`TODO.md`](TODO.md) | checklist priorisée des corrections/ features |
@@ -43,6 +42,9 @@ Elles ne doivent plus être lues comme l'état de l'app.
 - [`archive/plan-grade-e85-saisonnier.md`](archive/plan-grade-e85-saisonnier.md)
   → **décision inverse appliquée** : E85 = 85 % fixe toute l'année, pas de saisonnalité du grade,
   pas d'affichage de grade dans le calculateur.
+- [`archive/spec-alerte-froid-et-filtre-e85.md`](archive/spec-alerte-froid-et-filtre-e85.md)
+  → **alerte froid supprimée le 2026-12-01** (feature jugée inutile). Seule la partie « filtre E85
+  des stations » de cette spec est encore en vigueur ; « À la pompe » a sa propre implémentation.
 
 ## Contrôle automatisé associé
 

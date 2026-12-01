@@ -82,7 +82,6 @@ async function selectFuelType(user: ReturnType<typeof userEvent.setup>, value: s
 // content has mounted (findByRole on the title).
 function fuelFields() {
   return {
-    date: document.querySelector('#fuel-date') as HTMLInputElement,
     odometer: document.querySelector('#fuel-odometer') as HTMLInputElement,
     liters: document.querySelector('#fuel-liters') as HTMLInputElement,
     price: document.querySelector('#fuel-price') as HTMLInputElement,
@@ -131,9 +130,11 @@ describe('FuelAddDialog', () => {
     expect(await screen.findByRole('heading', { name: 'Ajouter un plein' })).toBeInTheDocument()
     expect(await screen.findByText(/Peugeot 208 \(2019\) · AB-123-CD/)).toBeInTheDocument()
     expect(screen.getByLabelText(/Compteur \*/)).toBeInTheDocument()
-    // date defaults to today
-    const dateInput = fuelFields().date
-    expect(dateInput.value).toBe(new Date().toISOString().split('T')[0])
+    // Le champ date est un DateSelect (jour / mois / annee), plus un input natif :
+    // sa valeur par defaut est aujourd'hui.
+    expect(screen.getByRole('combobox', { name: 'Date — Année' })).toHaveTextContent(
+      String(new Date().getFullYear()),
+    )
   })
 
   it('online submit: POSTs /fuel-entries/ with a client_request_id, toasts, closes', async () => {
@@ -154,6 +155,7 @@ describe('FuelAddDialog', () => {
     expect(post.body).toMatchObject({
       vehicle_id: 1,
       fuel_type: 'essence',
+      fueling_date: new Date().toISOString().split('T')[0],
       liters: 45,
       price_per_liter: 1.69,
       odometer_reading: 20100,

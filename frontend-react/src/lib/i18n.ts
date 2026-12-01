@@ -175,27 +175,7 @@ export const t = {
     withE85: 'Avec E85',
   },
 
-  // ── Cold alert (E85 speciality) ──────────────────────────────────────────────────────
-  coldAlert: {
-    title: 'Alerte froid',
-    subtitle: 'Notification si la température prévue passe sous votre seuil',
-    enable: 'Activer l\'alerte froid',
-    city: 'Ville',
-    time: 'Heure de la notification',
-    threshold: 'Seuil de froid (°C)',
-    testNow: 'Tester maintenant',
-    testing: 'Prévision en cours…',
-    save: 'Enregistrer',
-    saved: 'Alerte froid enregistrée',
-    needsCity: 'Choisissez une ville pour activer l\'alerte',
-    notificationDenied: 'Notifications refusées, l\'alerte restera visible dans l\'application',
-    limitation: 'L\'alerte nécessite que l\'application ait été ouverte depuis la veille.',
-    cold: '{city} {time} : {temp} °C prévu : ajoutez de l\'E10 pour faciliter les démarrages à froid',
-    coldWinter: '{city} {time} : {temp} °C prévu : ajoutez de l\'E10 pour faciliter les démarrages à froid (grade E85 ≤ 75 % en cette période)',
-    ok: '{city} {time} : {temp} °C prévu, pas d\'alerte',
-    unknown: 'Prévision indisponible pour {city} à {time}',
-  },
-
+  // feature alerte froid supprimée 2026-12-01 (inutile) : ──────────────────────────────────────────────────────
   // ── Pump screen (E85 speciality) ─────────────────────────────────────────────────────
   pump: {
     title: 'À la pompe',

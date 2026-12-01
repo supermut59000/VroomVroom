@@ -122,10 +122,11 @@ describe('FuelEditDialog', () => {
   it('prefills the form from the entry', async () => {
     renderEdit(entry1)
     await waitFor(() => expect(screen.getByText('Modifier le plein')).toBeInTheDocument())
-    const date = document.querySelector('input[type="date"]') as HTMLInputElement
     const numbers = [...document.querySelectorAll('input[type="number"]')] as HTMLInputElement[]
     // order in DOM: odometer, liters, price
-    expect(date.value).toBe('2026-08-01')
+    // Le champ date n'est plus un input natif : les trois Select (jour / mois /
+    // annee) sont rendus, et la valeur prefillee est verifiee sur le PUT ci-dessous.
+    expect(screen.getByRole('combobox', { name: 'Date — Année' })).toBeInTheDocument()
     expect(numbers[0].value).toBe('20000')
     expect(numbers[1].value).toBe('40')
     expect(numbers[2].value).toBe('1.7')
@@ -148,7 +149,9 @@ describe('FuelEditDialog', () => {
     const put = router.calls.find(
       (c) => c.init?.method === 'PUT' && c.url.includes('/fuel-entries/50'),
     )
-    expect(JSON.parse(put!.init!.body as string).liters).toBe(42)
+    const bodyPut = JSON.parse(put!.init!.body as string)
+    expect(bodyPut.liters).toBe(42)
+    expect(bodyPut.fueling_date).toBe('2026-08-01')
     expect(toastMock.success).toHaveBeenCalledWith('Plein mis à jour')
     expect(onClose).toHaveBeenCalled()
   })

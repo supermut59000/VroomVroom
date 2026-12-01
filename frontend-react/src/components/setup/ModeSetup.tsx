@@ -102,7 +102,7 @@ export function ModeSetup({ onDone }: ModeSetupProps) {
               <li className="flex gap-2">
                 <span className="font-bold text-primary">2.</span>
                 Si votre voiture est convertie E85 : enregistrez la conversion
-                pour débloquer l’écran « À la pompe », l’alerte froid et le
+                pour débloquer l’écran « À la pompe » et le
                 suivi de rentabilité.
               </li>
               <li className="flex gap-2">

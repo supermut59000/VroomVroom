@@ -36,11 +36,11 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         // Theme de L'APP applique au decor Android avant le premier dessin :
         // fenetres natives (selecteur de date), fond de fenetre, splash.
-        String mode = getSharedPreferences(AppThemePlugin.PREFS, 0)
-                .getString(AppThemePlugin.KEY, "system");
-        AppCompatDelegate.setDefaultNightMode(AppThemePlugin.nightMode(mode));
+        String mode = getSharedPreferences(NativeUiPlugin.PREFS, 0)
+                .getString(NativeUiPlugin.KEY, "system");
+        AppCompatDelegate.setDefaultNightMode(NativeUiPlugin.nightMode(mode));
 
-        registerPlugin(AppThemePlugin.class);
+        registerPlugin(NativeUiPlugin.class);
         super.onCreate(savedInstanceState);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
 

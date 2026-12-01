@@ -91,9 +91,10 @@ Exceptions **assumées et documentées** (seules dérogations en vigueur) :
 
 Le CSS ne peint pas : la barre de statut elle-même, le fond de fenêtre natif
 (visibles au lancement et à l'overscroll), l'écran de lancement (splash), l'icône de
-l'appli, et les **fenêtres natives** ouvertes par la WebView (sélecteur de date
-`<input type="date">`, cadran d'heure `<input type="time">`). Ces surfaces suivent le
-**thème Android**, pas celui de l'app — d'où les rendus « en dehors du thème ».
+l'appli, et les **fenêtres que la WebView délègue à Android**. Depuis le 2026-12-01 plus aucun
+champ de l'app ne délègue de fenêtre de date ou d'heure : les 16 champs de date sont passés au
+composant `DateSelect` (jour / mois / année en Select de l'app) et le seul `<input type="time">`
+(aucun aujourd'hui) a disparu avec l'alerte froid.
 
 Valeurs en vigueur (contrôlées par `scripts/audit-theme-coverage.py`, qui scanne aussi
 `res/**/*.xml` et les PNG du splash) :
@@ -131,7 +132,7 @@ grise native n'apparaît, y compris en tirant la page (overscroll neutralisé pa
 | # | Déclencheur | Ce qui s'affiche | Erreurs / états | Thème attendu | Statut |
 |---|---|---|---|---|---|
 | B1 | Ouverture | `Header` = **un seul élément de verre** : bande status-bar + barre d'app, `sticky top-0` + `backdrop-blur` (`bg-background/95`, `supports-[backdrop-filter]:bg-background/60`). Horloge/icônes Android restent nettes (dessinées au-dessus de la WebView). | — | — | V |
-| B2 | Header, icônes | « Prix des stations proches », « Alerte froid (E85) », « Changer le thème », « Réglages » | — | icônes `text-muted-foreground`, survol `hover:bg-muted` | V |
+| B2 | Header, icônes | « Prix des stations proches », « Changer le thème », « Réglages » | — | icônes `text-muted-foreground`, survol `hover:bg-muted` | V |
 | B3 | Titre « Mes véhicules (n) » + grille | 1 carte par véhicule (`VehicleCard`) | 0 véhicule → écran d'accueil du flux A | carte `bg-card`, bordure `border` | V |
 | B4 | Carte véhicule | nom, année · plaque, badge carburant, Compteur / Pleins / Conso / Total, « Dernier plein il y a X jours », 2 cases « Ce mois » et « Moy./mois », 5 icônes de pied de carte | stats en attente → valeurs `–` (pas de `NaN`, pas de 0 trompeur) | badge `--tag-*` ; cases en `bg-muted` | V |
 | B5 | Badge assurance (km) | pastille sur la carte quand le suivi d'assurance est actif | — | `--tag-*` | V |
@@ -202,7 +203,7 @@ grise native n'apparaît, y compris en tirant la page (overscroll neutralisé pa
 | F6 | Détails → conversion E85 | `Ajouter une conversion E85` / `Modifier la conversion E85` : cible éthanol, tolérance, coût du kit | `Ce véhicule a déjà une conversion FlexFuel enregistrée` · `Aucune conversion FlexFuel trouvée` · `Coût requis` | `Conversion FlexFuel enregistrée` · `Conversion mise à jour` | V |
 | F7 | Suppression de conversion | **confirmation thémée** « Supprimer la conversion FlexFuel ? » | *Annuler* : rien ne change | `Conversion supprimée` | V |
 | F8 | Prix E10 de référence | `E10ReferencePriceDialog` : liste des prix, seed automatique à la 1ʳᵉ ouverture (prix le plus bas d'une station officielle de Paris) | `Prix invalide` · `Un prix de référence existe déjà pour cette date` · `Prix E10 non trouvé` · `Aucun prix enregistré` | `Prix E10 enregistré` · `Prix supprimé` · `Prix E10 de référence enregistré : {x} €/L` | V |
-| F9 | Header → flocon (alerte froid) | `ColdAlertDialog` : prévision open-meteo par commune, seuil 5 °C (heure réglable), message « {ville} {heure} : {temp} °C prévu : ajoutez de l'E10 pour faciliter les démarrages à froid » (+ « grade E85 60 – 75 % » du 1ᵉʳ nov. au 15 mars) | `t.coldAlert.needsCity` · notification refusée (`t.coldAlert.notificationDenied`) · **nécessite l'app ouverte depuis la veille** (limite Android, pas de foreground service) | `t.coldAlert.saved` | V (flux) |
+| F9 | — | **Alerte froid supprimée le 2026-12-01** (feature jugée inutile) : dialog, hook, `lib/cold-alert.ts`, `lib/notify.ts`, bouton flocon du Header, bannière du Dashboard, clés `t.coldAlert.*`, dépendance `@capacitor/local-notifications` | plus aucune : l'app ne demande **jamais** l'autorisation d'envoyer des notifications | — | supprimé |
 
 ---
 
@@ -258,7 +259,7 @@ côté API : `Véhicule non trouvé` · `Fuel entry not found` · `Maintenance e
 `La date de fin doit être postérieure à la date de début` · `Clé API invalide ou manquante` ·
 `Erreur interne du serveur` · `Une erreur inattendue s'est produite` (ErrorBoundary)
 
-**Infos / avertissements** : les six messages du §11 + alerte froid + `notificationDenied`.
+**Infos / avertissements** : les six messages du §11.
 
 ---
 
@@ -293,35 +294,30 @@ hors palette sur 99 fichiers de fonctionnalité + ressources Android + PNG du sp
 
 1. **§3.1** — mesurer la bande de statut à y=20 dans les deux modes : attendu `#09090b`
    (nuit) et `#f4f4f5` (jour). **Fait et vérifié le 2026-11-16 sur Android 16.**
-2. **§3.1** — ouvrir le sélecteur de date (n'importe quel formulaire) et le cadran d'heure
-   (Réglages → Alerte froid → « Heure de la notification ») avec l'app en **nuit** alors
-   qu'Android est en **jour** : les deux doivent désormais être sombres. **Fait et vérifié**
-   (avant : panneau gris clair avec texte blanc ; après : fond sombre, texte lisible).
-   Restant : l'accent « SET/CANCEL » de ces dialogues natifs reste celui de Chromium — non
-   modifiable depuis l'app.
-3. **D9** — ouvrir « Graphiques » sur un véhicule à 160 pleins : vérifier les 3 squelettes
+2. **§3.1** — ouvrir un sélecteur de date (n'importe quel formulaire) avec l'app en **nuit**
+   alors qu'Android est en **jour** : il doit être sombre. **Fait et vérifié le 2026-11-16**
+   (avant : panneau gris clair avec texte blanc illisible).
+3. **§17** — un tap sur « Date » ouvre les trois listes **jour / mois / année** (aux couleurs
+   de la palette, au-dessus du dialogue) et la date choisie est enregistrée. **À vérifier à l'œil**.
+4. **D9** — ouvrir « Graphiques » sur un véhicule à 160 pleins : vérifier les 3 squelettes
    pendant le chargement, puis l'absence de saut de mise en page.
-2. **B9 / §11** — couper le réseau (mode avion de l'AVD) en mode serveur : vérifier que la
+5. **B9 / §11** — couper le réseau (mode avion de l'AVD) en mode serveur : vérifier que la
    bannière ambre a bien un fond et un texte lisibles, puis la bannière lilas « en attente »,
    puis le toast de synchronisation au retour.
-3. **D11** — carte des stations : vérifier les trois types de marqueurs (vert/ambre/neutre) et
+6. **D11** — carte des stations : vérifier les trois types de marqueurs (vert/ambre/neutre) et
    la lisibilité du glyphe sur l'ambre.
-4. **C6** — un véhicule **sans** prix d'achat ni plein : vérifier que le bloc « Coût de
+7. **C6** — un véhicule **sans** prix d'achat ni plein : vérifier que le bloc « Coût de
    possession » est bien absent (et non affiché à 0 €). Décision à prendre : squelette ou
    absence assumée.
-5. **§3** — `python3 scripts/audit-palette-classes.py` doit afficher `anomalies: 0` ; il est
+8. **§3** — `python3 scripts/audit-palette-classes.py` doit afficher `anomalies: 0` ; il est
    à lancer après **chaque** changement de couleur (les exceptions de marque sont dans la liste
    `EXCEPTIONS` du script, pas dans le code).
-6. **F9** — alerte froid sur Android 16 : vérifier le prompt de notification, l'heure réglable
-   et le message exact (avec le grade 60–75 % en hiver).
-7. **A3** — réinitialiser l'app et refaire le guide pas à pas (le calque `z-[200]` doit rester
+9. **A3** — réinitialiser l'app et refaire le guide pas à pas (le calque `z-[200]` doit rester
    au-dessus de tout, y compris du FAB).
-8. **G3** — 10 taps sur « Version » : vérifier le déverrouillage serveur + le message
-   `Serveur injoignable (réseau/VPN, certificat, ou CORS)` avec l'API éteinte.
-9. **B10** — mode avion API éteinte : vérifier les 3 squelettes de carte, puis l'état d'erreur
-   « Erreur lors du chargement des véhicules » + Réessayer (vérifié le 2026-11-16 sur Android 16).
-10. **§3** — relancer le contrôle automatisé des classes après chaque changement de couleur
-    (`python3 scripts/audit-palette-classes.py` → `anomalies: 0`, vérifié le 2026-11-16).
+10. **G3** — 10 taps sur « Version » : vérifier le déverrouillage serveur + le message
+    `Serveur injoignable (réseau/VPN, certificat, ou CORS)` avec l'API éteinte.
+11. **B10** — mode avion API éteinte : vérifier les 3 squelettes de carte, puis l'état d'erreur
+    « Erreur lors du chargement des véhicules » + Réessayer (vérifié le 2026-11-16 sur Android 16).
 
 ---
 
@@ -331,9 +327,9 @@ L'index complet et la règle de tri sont dans **[docs/README.md](README.md)**. S
 
 | Emplacement | Contenu |
 |---|---|
-| `docs/` | **actif** : `README.md` (index), `flows-etats.md` (ce fichier), `palette.md`, `agent-playbook-mobile.md`, `architecture.md`, `spec-refaire-blendcalculator-etat-2026-08-15.md`, `spec-alerte-froid-et-filtre-e85.md`, `app-android-utilisation.md`, `plan-seo-llm.md` (travail non fait), `TODO.md` |
+| `docs/` | **actif** : `README.md` (index), `flows-etats.md` (ce fichier), `palette.md`, `agent-playbook-mobile.md`, `architecture.md`, `spec-refaire-blendcalculator-etat-2026-08-15.md`, `app-android-utilisation.md`, `plan-seo-llm.md` (travail non fait), `TODO.md` |
 | `docs/etudes/` | **contexte analytique, non exécutoire** : `market-study-android.md`, `e85-community-research.md`, `gap-analysis.md`, `strategie-partage.md` |
-| `docs/archive/` | **remplacé, à ne plus appliquer** : `spec-refaire-blendcalculator-etat-2026-04-26.md` (remplacée par celle du 2026-08-15), `plan-grade-e85-saisonnier.md` (la décision **inverse** a été appliquée : E85 85 % fixe, pas de saisonnalité) |
+| `docs/archive/` | **remplacé, à ne plus appliquer** : `spec-refaire-blendcalculator-etat-2026-04-26.md` (remplacée par celle du 2026-08-15), `plan-grade-e85-saisonnier.md` (la décision **inverse** a été appliquée : E85 85 % fixe, pas de saisonnalité), `spec-alerte-froid-et-filtre-e85.md` (**feature supprimée le 2026-12-01** ; seule la partie « filtre E85 des stations » reste en vigueur) |
 | racine | `CONTEXT.md` + `SUMMARY.md` (exigés par `CLAUDE.md`), `CLAUDE.md`, `LOCAL_SETUP.md`, `PRODUCTION_DEPLOYMENT.md` (déploiement serveur uniquement) |
 
 **Copies hors repo** : `~/Work/guide-app-android/` (`README.md`, `guide-pipeline-et-erreurs.md`,
@@ -351,9 +347,50 @@ en cas de divergence, la version du repo fait foi.
    régénérer `~/.keys/vroomvroom-upload.jks` avant tout envoi au Play Console.
 2. Le contrôle `react-refresh` de `ui/map.tsx` est désactivé par un commentaire dans ce fichier
    shadcn (voir §13) — aucun effet au runtime.
-3. **`backend/.venv` est un stub** (80 K, pas de `bin/`, paquets absents) : le serveur de types
-   signale « sqlalchemy / fastapi / alembic introuvable » sur **tous** les fichiers backend, sans
-   conséquence pour l'app (le backend tourne via Docker, cf. `CLAUDE.md`). Les commandes locales
-   `.venv/bin/alembic` et pytest exigent donc `docker compose run --rm -v ./backend:/app backend …`.
-   **Ne pas** recréer ce venv avec le Python 3.14 de la machine : les versions épinglées
-   (`fastapi==0.109.0`, `pydantic==2.5.3`) n'ont pas de roues pour 3.14.
+3. ~~`backend/.venv` est un stub~~ — **réglé le 2026-11-16** : venv recréé en Python 3.12
+   (`uv venv --python 3.12 backend/.venv` + `requirements.txt`) et `pyrightconfig.json` (racine)
+   pointe `venvPath: "backend"` / `venv: ".venv"` / `extraPaths: ["backend"]` : plus aucune
+   importation backend non résolue. **Ne pas** le recréer avec le Python 3.14 de la machine : il
+   n'a pas de roues pour les versions épinglées.
+
+---
+
+## 17. Passe du 2026-12-01 — alerte froid supprimée, sélecteur de date natif
+
+### 17.1 Alerte froid : feature supprimée
+
+Suppressions : `components/flexfuel/ColdAlertDialog.tsx` (+ son test), `hooks/use-cold-alert.ts`,
+`lib/cold-alert.ts` (+ test), `lib/notify.ts` (+ test), bouton flocon du `Header`, bannière du
+`Dashboard`, bloc `t.coldAlert.*` de `lib/i18n.ts`, dépendance npm `@capacitor/local-notifications`.
+Conséquences visibles : l'app **ne demande plus l'autorisation d'envoyer des notifications**
+(`POST_NOTIFICATIONS` disparaît de l'APK, il venait du plugin) ; le header n'a plus que 3 icônes.
+`has_flexfuel` reste en place (il ouvre « À la pompe » et le suivi de rentabilité).
+La spec est archivée : `docs/archive/spec-alerte-froid-et-filtre-e85.md` (seule la partie
+« filtre E85 des stations » reste en vigueur).
+
+### 17.2 Le champ « Date » n'est plus un contrôle natif : `DateSelect`
+
+Le panneau que Chromium dessinait pour `<input type="date">` dans la WebView est **inutilisable**
+(aucune grille de jours visible, accents teal hors palette, texte blanc sur gris), en jour comme
+en nuit. L'alternative native a été essayée et **écartée** : `DatePickerDialog` d'Android ouvert
+par un plugin Capacitor s'affiche bien (boutons OK / Annuler, fond sombre en mode nuit) mais sa
+**grille de calendrier reste vide** sur l'image système Android 16 de l'émulateur, avec deux
+thèmes testés (`Theme.AppCompat.DayNight.Dialog` puis `Theme.DeviceDefault[.Light].Dialog.MinWidth`).
+Un contrôle qu'on ne peut pas vérifier n'est pas livré.
+
+- `components/ui/date-select.tsx` + `lib/date-parts.ts` : trois Select de l'app (jour / mois /
+  année), valeur ISO inchangée `yyyy-mm-dd` — même contrat pour react-hook-form et pour l'API.
+  Le nom du champ prefixe les `aria-label` (« Date — Jour », « Fin — Année ») quand un dialogue en
+  contient deux.
+- Bornes : `min` / `max` conservés là où ils existaient (PeriodStatsDialog : Début ≤ Fin) ;
+  borne basse par défaut **1980** — un plein de 2014 modifié ne doit jamais être ramené à
+  aujourd'hui (test dédié dans `date-parts.test.ts`).
+- Les 16 champs `type="date"` remplacés ; les champs optionnels affichent un placeholder tant que
+  rien n'est choisi. Les cellules de grille trop étroites prennent `col-span-2` (la date prend sa
+  ligne) — dont la ligne 1 de « Ajouter un plein » : date seule, puis compteur + GPS.
+- Le web (navigateur / PWA) utilise le même composant : plus de divergence d'affichage entre
+  l'APK et le navigateur.
+
+Tests : **343 vitest verts** (21 tests d'alerte froid supprimés, test du header remplacé par un
+contrôle d'absence), `tsc -b` + `vite build` verts, `audit-palette-classes.py` = 0 anomalie,
+`audit-theme-coverage.py` = 0 couleur hors palette. **Release v1.1.4 / versionCode 17.**

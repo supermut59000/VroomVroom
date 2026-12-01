@@ -1,5 +1,8 @@
 # Spec — Alerte froid E85 + Filtre stations E85 + Écran « À la pompe »
 
+> 2026-10-30 · **archivée le 2026-12-01** : la fonction 2 (alerte froid) a été **supprimée** de
+> l'app (feature jugée inutile — voir `docs/flows-etats.md` §17). La fonction 1 (filtre E85 des
+> stations) et la fonction 3 (« À la pompe ») sont **en vigueur**.
 > 2026-10-30 · **`main` (version serveur) d'abord, repris tel quel dans `android-local`**.
 > Contrainte UI : **même tête dans les deux versions** — la couche React est identique ; seule la couche notification diffère, derrière une abstraction.
 > Règle de gating : les **spécialités E85** (alerte froid, écran « à la pompe ») ne s'affichent que si au moins un véhicule a un enregistrement de conversion FlexFuel. Le **filtre stations E85** n'est PAS gated (recherche utile à tous).

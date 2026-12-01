@@ -17,6 +17,7 @@ import { useVehicle } from '@/hooks/use-vehicles'
 import { useCreateMaintenance, useMaintenanceTypeOptions } from '@/hooks/use-maintenances'
 import { useOffline } from '@/hooks/use-offline'
 import { ApiError } from '@/lib/api'
+import { DateSelect } from '@/components/ui/date-select'
 
 const schema = z.object({
   maintenance_date: z.string().min(1, 'Date requise'),
@@ -113,9 +114,13 @@ export function MaintenanceAddDialog({ vehicleId, onClose }: MaintenanceAddDialo
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-1 flex-col overflow-hidden">
           <div className="flex-1 space-y-4 overflow-y-auto pr-1">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
+            <div className="space-y-2 col-span-2">
               <Label>Date *</Label>
-              <Input type="date" {...form.register('maintenance_date')} />
+              <DateSelect
+                name="Date"
+                value={form.watch('maintenance_date')}
+                onValueChange={(v) => form.setValue('maintenance_date', v, { shouldValidate: true })}
+              />
             </div>
             <div className="space-y-2">
               <Label>Type *</Label>
@@ -165,9 +170,13 @@ export function MaintenanceAddDialog({ vehicleId, onClose }: MaintenanceAddDialo
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
+            <div className="space-y-2 col-span-2">
               <Label>Prochaine maintenance (date)</Label>
-              <Input type="date" {...form.register('next_maintenance_date')} />
+              <DateSelect
+                name="Prochaine maintenance"
+                value={form.watch('next_maintenance_date')}
+                onValueChange={(v) => form.setValue('next_maintenance_date', v)}
+              />
             </div>
             <div className="space-y-2">
               <Label>Prochaine maintenance (km)</Label>

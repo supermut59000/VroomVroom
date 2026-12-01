@@ -70,7 +70,6 @@ describe('E10ReferencePriceDialog', () => {
     renderWithProviders(<E10ReferencePriceDialog open onClose={() => {}} />)
     await screen.findByRole('heading', { name: /Prix de référence E10/ })
 
-    const dateInput = document.querySelector('input[type="date"]') as HTMLInputElement
     const priceInput = document.querySelector('input[type="number"]') as HTMLInputElement
     await user.type(priceInput, '1.7')
     await user.click(screen.getByRole('button', { name: 'Ajouter' }))
@@ -81,7 +80,7 @@ describe('E10ReferencePriceDialog', () => {
     const posts = byMethod(router, 'POST')
     expect(posts).toHaveLength(1)
     expect(JSON.parse(posts[0].init!.body as string)).toEqual({
-      reference_date: dateInput.value,
+      reference_date: new Date().toISOString().split('T')[0],
       price_per_liter: 1.7,
     })
     expect(priceInput.value).toBe('')

@@ -34,6 +34,7 @@ import { isFuelTypeCompatible } from '@/lib/constants'
 import { NearbyStationsList } from './NearbyStationsList'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import type { FuelEntry } from '@/types'
+import { DateSelect } from '@/components/ui/date-select'
 
 const schema = z.object({
   fueling_date: z.string().min(1),
@@ -169,9 +170,13 @@ export function FuelEditDialog({ entry, vehicleId, onClose }: FuelEditDialogProp
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-1 flex-col overflow-hidden">
           <div className="flex-1 space-y-4 overflow-y-auto pr-1">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
+              <div className="space-y-2 col-span-2">
                 <Label>Date</Label>
-                <Input type="date" {...form.register('fueling_date')} />
+                <DateSelect
+                  name="Date"
+                value={form.watch('fueling_date')}
+                  onValueChange={(v) => form.setValue('fueling_date', v, { shouldValidate: true })}
+                />
               </div>
               <div className="space-y-2">
                 <Label>Compteur (km)</Label>
