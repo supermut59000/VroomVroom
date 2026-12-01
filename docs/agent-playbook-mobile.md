@@ -500,40 +500,50 @@ et les PNG du splash ; il sort en code 1 si une couleur sort de la palette défi
 
 ---
 
-### 5.14 Le sélecteur de date de la WebView ne s'affiche pas → `DateSelect` dans l'app (résolu v1.1.4)
+### 5.14 Le sélecteur de date natif ne se dessine pas (WebView 133 sur Android 16) — choix assumé : on garde l'input d'origine
 
-`<input type="date">` est déléggué par Chromium à une fenêtre de date. Dans notre WebView
-(Android 16) ce panneau est **inutilisable** : en-tête « 2026 / Tue, Dec 1 » puis **aucune grille
- de jours**, accents teal hors palette, texte blanc sur gris. Le mode nuit aligné (§5.13) le rend
- sombre mais ne le rend pas fonctionnel.
+`<input type="date">` est délégué par Chromium à une fenêtre de date. Sur l'AVD
+`vroomvroom36` (Android 16, WebView `com.google.android.webview 133.0.6943.137`) ce panneau est
+**inutilisable** : en-tête « 2026 / Tue, Dec 1 » puis **aucune grille de jours**, et un texte
+d'en-tête de la même couleur que le fond.
 
-**Ce qui a été essayé et écarté** (ne pas reproduire) : ouvrir soi-même le `DatePickerDialog`
-d'Android depuis un plugin Capacitor. La fenêtre s'affiche bien (seconde fenêtre `MainActivity`
-dans `dumpsys window`, boutons « OK / Annuler », fond sombre quand l'app est sombre) mais **sa
-grille de calendrier reste vide** sur l'image système de l'émulateur, avec les deux parents testés
-(`Theme.AppCompat.DayNight.Dialog.MinWidth` — AppCompat ne fournit pas `android:datePickerStyle` —
-puis `Theme.DeviceDefault[.Light].Dialog.MinWidth`). Diagnostic utile : un `Toast` dans la méthode
-de plugin prouve qu'elle est appelée — c'est le widget qui est cassé, pas le pont. Un rendu qu'on
-ne peut pas vérifier sur la machine de test n'est pas livré.
+**Mesures qui expliquent pourquoi ce n'est pas réparable depuis l'app** :
 
-**En place** : `components/ui/date-select.tsx` + `lib/date-parts.ts` — trois Select de l'app
-(jour / mois / année), valeur ISO `yyyy-mm-dd` identique à celle de l'input natif pour
-react-hook-form et pour l'API. Les 16 champs `type="date"` remplacés par
-`value={form.watch('champ')}` + `onValueChange={(v) => form.setValue('champ', v, { shouldValidate: true })}`.
+1. **Ce n'est pas la page qui dessine le panneau.** `dumpsys window windows` montre **deux fenêtres**
+   `fr.ouiouibaguette.vroomvroom.MainActivity` quand le pickeur est ouvert : la fenêtre de date est
+   créée hors du WebView. Aucun CSS, aucune variable de thème, aucun `color-scheme` ne peut toucher
+   son contenu (seule la fenêtre elle-même est concernée, et elle n'est pas la nôtre).
+2. **Elle suit la configuration SYSTEM d'Android, pas le thème de l'app.** Mesuré le 2026-12-01,
+   app en nuit dans les deux cas :
+   | AVD `cmd uimode night` | fond du panneau |
+   |---|---|
+   | `no` (jour) | `rgb(244,244,245)` = `#f4f4f5`, texte d'en-tête blanc → **illisibile** |
+   | `yes` (nuit) | `rgb(9,9,11)` = `#09090b`, texte blanc → lisible |
+   `AppCompatDelegate.setDefaultNightMode` (§5.13) aligne bien nos fenêtres (dialogues, splash,
+   fond d'activité) mais **pas cette fenêtre créée par Chromium** : elle résout les ressources avec
+   l'`uiMode` du système. Levier utilisateur : garder le thème de l'app sur « système » pour
+   qu'ils concordent. Levier technique : aucun (une app ne peut pas changer le mode nuit du système).
+3. **La grille ne se dessine pas, quel que soit le thème.** En ouvrant nous-mêmes le
+   `DatePickerDialog` d'Android depuis un plugin Capacitor (`NativeUiPlugin.pickDate`, avec un Toast
+   prouvant que la méthode tourne), la fenêtre est thémée (boutons « OK / Annuler » = chaînes de la
+   plateforme) et **sa grille reste vide**, avec les deux parents essayés
+   (`Theme.AppCompat.DayNight.Dialog.MinWidth` — AppCompat ne fournit pas `android:datePickerStyle` —
+   puis `Theme.DeviceDefault[.Light].Dialog.MinWidth`). Le maillon cassé est le widget de date de
+cette   image système / WebView 133, pas notre pont, pas notre thème.
+4. **Ce qu'il faudrait pour un contrôle qui marche sur cet appareil** : soit un composant maison
+   (il a été codé, testé, vérifié à l'écran, puis **révoqué par l'utilisateur** le 2026-12-01 —
+   `components/ui/date-select.tsx` + `lib/date-parts.ts` restent dans l'historique au commit
+   `30a1a1b3`, prêts à ressortir) ; soit `MaterialDatePicker` de Material Components (nouvelle
+   dépendance + thème Material3 pour l'activité — écarté par la règle du projet, et de toute façon
+   invérifiable ici). Sur un téléphone au WebView à jour, ce même input ouvre normalement un
+   calendrier : **à valider sur l'appareil réel**.
 
-- `min` / `max` existants conservés en props (PeriodStatsDialog : Début ≤ Fin) et **borne basse par
-  défaut 1980** : sinon éditer un plein de 2014 le ramenait à la borne basse (perte de données).
-  Test dédié dans `date-parts.test.ts`.
-- Un dialogue avec deux champs date passe `name="…"` à `DateSelect` : les `aria-label` deviennent
-  « Date — Jour » / « Prochaine maintenance — Année » (sinon `getByRole` est ambigu, côté tests
-  comme côté lecteur d'écran).
-- Cellules trop étroites : `col-span-2` (la date prend sa ligne). Ligne 1 de « Ajouter un plein » :
-  `grid-cols-[1fr_1fr_auto]` → date seule puis `grid-cols-[1fr_auto]` (compteur + GPS).
-- `lib/date-parts.ts` séparé du composant : un fichier qui exporte composants **et** fonctions
-  déclenche `react-refresh/only-export-components`.
+**Rappel des pièges rencontrés pendant l'investigation** (utiles, conservés) :
+- Un fichier qui exporte composants **et** fonctions déclenche `react-refresh/only-export-components`
+  → logique pure dans `lib/`.
 - Piloter un Select dans un test : `user.click(trigger)` → `findByRole('option', { name })` →
-  `user.click(option)`. Trois interactions d'affilée = ~2 s : dans une suite complète le test peut
-  dépasser le `testTimeout` de 5 s → timeout explicite `it(..., 15000)`.
+  `user.click(option)` ; trois interactions d'affilée peuvent dépasser le `testTimeout` de 5 s.
+- `cap sync` **après** `vite build`, jamais avant (sinon l'APK embarque le bundle précédent).
 
 **Piège de pipeline (fait perdre un build) :** l'ordre est `vite build` → **`cap sync android`** →
 `gradlew assembleRelease`. Un `cap sync` lancé AVANT le build embarque le bundle précédent : l'APK

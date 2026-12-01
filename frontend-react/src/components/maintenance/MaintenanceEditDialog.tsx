@@ -19,7 +19,6 @@ import { useMaintenanceTypeOptions } from '@/hooks/use-maintenances'
 import { useOffline } from '@/hooks/use-offline'
 import { ApiError } from '@/lib/api'
 import type { Maintenance } from '@/types'
-import { DateSelect } from '@/components/ui/date-select'
 
 const schema = z.object({
   maintenance_date: z.string().min(1),
@@ -128,13 +127,9 @@ export function MaintenanceEditDialog({ entry, vehicleId, onClose }: Maintenance
 
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2 col-span-2">
+            <div className="space-y-2">
               <Label>Date</Label>
-              <DateSelect
-                name="Date"
-                value={form.watch('maintenance_date')}
-                onValueChange={(v) => form.setValue('maintenance_date', v, { shouldValidate: true })}
-              />
+              <Input type="date" {...form.register('maintenance_date')} />
             </div>
             <div className="space-y-2">
               <Label>Type</Label>
@@ -184,13 +179,9 @@ export function MaintenanceEditDialog({ entry, vehicleId, onClose }: Maintenance
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2 col-span-2">
+            <div className="space-y-2">
               <Label>Prochaine (date)</Label>
-              <DateSelect
-                name="Prochaine"
-                value={form.watch('next_maintenance_date')}
-                onValueChange={(v) => form.setValue('next_maintenance_date', v)}
-              />
+              <Input type="date" {...form.register('next_maintenance_date')} />
             </div>
             <div className="space-y-2">
               <Label>Prochaine (km)</Label>

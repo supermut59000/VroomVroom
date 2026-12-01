@@ -23,7 +23,6 @@ import {
 import { Checkbox } from '@/components/ui/checkbox'
 import { useCreateVehicle } from '@/hooks/use-vehicles'
 import { FUEL_TYPE_LABELS, FUEL_TYPES } from '@/lib/constants'
-import { DateSelect } from '@/components/ui/date-select'
 
 const schema = z.object({
   brand: z.string().min(1, 'Marque requise').max(50),
@@ -164,13 +163,9 @@ export function VehicleAddDialog({ open, onOpenChange }: VehicleAddDialogProps) 
               <Label htmlFor="tank_capacity">Réservoir (L)</Label>
               <Input id="tank_capacity" type="number" step="0.1" {...form.register('tank_capacity')} />
             </div>
-            <div className="space-y-2 col-span-2">
+            <div className="space-y-2">
               <Label htmlFor="acquisition_date">Date d'acquisition</Label>
-              <DateSelect
-                name="Date d'acquisition"
-                value={form.watch('acquisition_date')}
-                onValueChange={(v) => form.setValue('acquisition_date', v)}
-              />
+              <Input id="acquisition_date" type="date" {...form.register('acquisition_date')} />
             </div>
           </div>
 
@@ -216,12 +211,12 @@ export function VehicleAddDialog({ open, onOpenChange }: VehicleAddDialogProps) 
                     {...form.register('insurance_km_annual_increase')}
                   />
                 </div>
-                <div className="space-y-2 col-span-2">
+                <div className="space-y-2">
                   <Label htmlFor="insurance_km_start_date">Début suivi</Label>
-                  <DateSelect
-                    name="Début suivi"
-                    value={form.watch('insurance_km_start_date')}
-                    onValueChange={(v) => form.setValue('insurance_km_start_date', v)}
+                  <Input
+                    id="insurance_km_start_date"
+                    type="date"
+                    {...form.register('insurance_km_start_date')}
                   />
                 </div>
               </div>

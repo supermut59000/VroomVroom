@@ -16,7 +16,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
-import { DateSelect } from '@/components/ui/date-select'
 import {
   useFlexfuelConversion,
   useCreateFlexfuelConversion,
@@ -145,13 +144,9 @@ export function FlexfuelConversionDialog({
 
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2 col-span-2">
+            <div className="space-y-2">
               <Label htmlFor="conv-date">Date de conversion *</Label>
-              <DateSelect
-                name="Date de conversion"
-                value={form.watch('conversion_date')}
-                onValueChange={(v) => form.setValue('conversion_date', v, { shouldValidate: true })}
-              />
+              <Input id="conv-date" type="date" {...form.register('conversion_date')} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="conv-cost">Coût du kit (&euro;) *</Label>

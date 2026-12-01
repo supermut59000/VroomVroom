@@ -7,6 +7,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { useAllFuelEntries, useConsumptionHistory } from '@/hooks/use-fuel-entries'
@@ -25,7 +26,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { Skeleton } from '@/components/ui/skeleton'
-import { DateSelect } from '@/components/ui/date-select'
 
 interface FuelChartsProps {
   vehicleId: number
@@ -118,13 +118,23 @@ export function FuelCharts({ vehicleId, open, onClose }: FuelChartsProps) {
 
         {/* Date filters */}
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-end sm:gap-3">
-          <div className="space-y-1 col-span-2">
+          <div className="space-y-1">
             <Label className="text-xs">Début</Label>
-            <DateSelect name="Début" value={startDate} onValueChange={setStartDate} />
+            <Input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="h-9"
+            />
           </div>
-          <div className="space-y-1 col-span-2">
+          <div className="space-y-1">
             <Label className="text-xs">Fin</Label>
-            <DateSelect name="Fin" value={endDate} onValueChange={setEndDate} />
+            <Input
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="h-9"
+            />
           </div>
           <div className="col-span-2 flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={resetFilters}>

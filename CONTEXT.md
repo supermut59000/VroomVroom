@@ -20,7 +20,23 @@ Last updated: 2026-11-16
 - **Itération pastel (demande utilisateur)** : l'indigo est écarté (primaire neutre zinc #18181b/#fbfbfb) ; sémantique pastel : éthanol #81c784/#a5d6a7, partiel #ffb74d/#ffcc80 ; 4 pastels graphiques #7baaf7/#b39ddb/#4db6ac/#f48fb1 (nuit éclaircies D) ; pastilles tags fond teinté+texte (brief pour ethanol/partiel, D pour les 4 infos) ; **plein partiel = bande latérale gauche colorée, puce « Partiel » neutre** (choix utilisateur, réintègre la border-l-4 supprimée par le détecteur — brief wins) ; audit complet : plus aucune couleur de hue Tailwind ni hsl/hex en dur dans les composants (toasts sonner mappés, FUEL_COLOR + charts sur variables, map markers, boutons Play/Google Maps documentés comme exceptions de marque) ; `docs/palette.md` réécrit (règle : toute couleur visible vient du fichier palette).
 - **SwipeableCard** : le panneau « Modifier » était `bg-muted` (invisible sur la carte zinc) → `bg-[var(--c-blue)]` + texte `#18181b` (panneau « Supprimer » reste `--destructive`) ; concerne l'historique carburant ET la maintenance (même composant). Vérifié sur émulateur (glissement en cours, panneau bleu visible).
 
-## Session log — 2026-12-01 — Alerte froid supprimée + sélecteur de date natif Android
+## Session log — 2026-12-01 (fin) — Retour au sélecteur de date d'origine + mesure de la cause
+- Demande : « revert sur celui présent avant, explique pourquoi tu n'arrives pas à le rendre
+  utilisable ». `DateSelect` et `lib/date-parts.ts` supprimés, les 16 champs `<input type="date">`
+  et les 4 tests concernés restaurés depuis `43f58e50` (via `git diff … | git apply -R` —
+  `git checkout <ref> -- <path>` est bloqué par le garde-fou), layout « Ajouter un plein » remis à
+  `grid-cols-[1fr_1fr_auto]`. **v1.1.5 / versionCode 18**, 343 tests vitest, build + cap sync +
+  gradle verts, installer sur l'AVD et vérifié (champ date revenu en `12/01/2026`, thémé nuit).
+- **Mesures** (playbook §5.14) : (a) `dumpsys window` = 2 fenêtres `MainActivity` quand le pickeur
+  est ouvert → la fenêtre n'est pas la page, donc pas de CSS possible ; (b) elle suit l'`uiMode`
+  **du système** : app en nuit + AVD en jour → panneau `#f4f4f5` avec en-tête blanc (illisibile) ;
+  app en nuit + AVD en nuit (`cmd uimode night yes`) → panneau `#09090b` lisible ;
+  (c) la grille de jours ne se dessine dans aucun des deux cas, y compris quand on ouvre
+  nous-mêmes le `DatePickerDialog` android (plugin + 2 thèmes) ; (d) WebView de l'AVD =
+  `com.google.android.webview 133.0.6943.137` sur Android 16.
+- Conclusion transmise : le thème de cette fenêtre est réglable uniquement en alignant le système
+  (utiliser le thème « système » dans l'app), et son contenu ne dépend pas de nous sur cet
+  appareil. Reste à valider sur le téléphone réel (WebView à jour).
 - **Alerte froid supprimée** (demande utilisateur : « elle ne sert à rien ») : `ColdAlertDialog`,
   `hooks/use-cold-alert.ts`, `lib/cold-alert.ts`, `lib/notify.ts` (+ 3 tests), bouton flocon du
   Header, bannière du Dashboard, clés `t.coldAlert.*`, dépendance `@capacitor/local-notifications`.

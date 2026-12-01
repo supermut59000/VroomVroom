@@ -26,7 +26,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useVehicle, useUpdateVehicle } from '@/hooks/use-vehicles'
 import { FUEL_TYPE_LABELS, FUEL_TYPES } from '@/lib/constants'
 import type { FuelType } from '@/types'
-import { DateSelect } from '@/components/ui/date-select'
 
 const schema = z.object({
   brand: z.string().min(1, 'Marque requise').max(50),
@@ -187,13 +186,9 @@ export function VehicleEditDialog({ vehicleId, onClose }: VehicleEditDialogProps
                 <Label htmlFor="edit-tank_capacity">Réservoir (L)</Label>
                 <Input id="edit-tank_capacity" type="number" step="0.1" {...form.register('tank_capacity')} />
               </div>
-              <div className="space-y-2 col-span-2">
+              <div className="space-y-2">
                 <Label htmlFor="edit-acquisition_date">Date d'acquisition</Label>
-                <DateSelect
-                  name="Date d'acquisition"
-                  value={form.watch('acquisition_date')}
-                  onValueChange={(v) => form.setValue('acquisition_date', v)}
-                />
+                <Input id="edit-acquisition_date" type="date" {...form.register('acquisition_date')} />
               </div>
             </div>
 
@@ -235,13 +230,9 @@ export function VehicleEditDialog({ vehicleId, onClose }: VehicleEditDialogProps
                     <Label htmlFor="edit-insurance_annual">Augm. /an</Label>
                     <Input id="edit-insurance_annual" type="number" {...form.register('insurance_km_annual_increase')} />
                   </div>
-                  <div className="space-y-2 col-span-2">
+                  <div className="space-y-2">
                     <Label htmlFor="edit-insurance_start">Début</Label>
-                    <DateSelect
-                      name="Début"
-                      value={form.watch('insurance_km_start_date')}
-                      onValueChange={(v) => form.setValue('insurance_km_start_date', v)}
-                    />
+                    <Input id="edit-insurance_start" type="date" {...form.register('insurance_km_start_date')} />
                   </div>
                 </div>
               )}

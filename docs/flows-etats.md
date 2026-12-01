@@ -91,10 +91,9 @@ Exceptions **assumées et documentées** (seules dérogations en vigueur) :
 
 Le CSS ne peint pas : la barre de statut elle-même, le fond de fenêtre natif
 (visibles au lancement et à l'overscroll), l'écran de lancement (splash), l'icône de
-l'appli, et les **fenêtres que la WebView délègue à Android**. Depuis le 2026-12-01 plus aucun
-champ de l'app ne délègue de fenêtre de date ou d'heure : les 16 champs de date sont passés au
-composant `DateSelect` (jour / mois / année en Select de l'app) et le seul `<input type="time">`
-(aucun aujourd'hui) a disparu avec l'alerte froid.
+l'appli, et les **fenêtres que la WebView délègue à Android** — dont le sélecteur de date des
+16 champs `type="date"`, qui garde son contrôle d'origine et dont les limites sont mesurées en
+§17.2 et au playbook §5.14.
 
 Valeurs en vigueur (contrôlées par `scripts/audit-theme-coverage.py`, qui scanne aussi
 `res/**/*.xml` et les PNG du splash) :
@@ -297,8 +296,9 @@ hors palette sur 99 fichiers de fonctionnalité + ressources Android + PNG du sp
 2. **§3.1** — ouvrir un sélecteur de date (n'importe quel formulaire) avec l'app en **nuit**
    alors qu'Android est en **jour** : il doit être sombre. **Fait et vérifié le 2026-11-16**
    (avant : panneau gris clair avec texte blanc illisible).
-3. **§17** — un tap sur « Date » ouvre les trois listes **jour / mois / année** (aux couleurs
-   de la palette, au-dessus du dialogue) et la date choisie est enregistrée. **À vérifier à l'œil**.
+3. **§17.2** — sélecteur de date : vérifier sur le **téléphone réel** si la grille de jours
+   apparaît (elle ne se dessine pas sur l'AVD Android 16 / WebView 133) ; et vérifier qu'avec le
+   thème de l'app calé sur « système » le panneau est sombre quand Android est sombre.
 4. **D9** — ouvrir « Graphiques » sur un véhicule à 160 pleins : vérifier les 3 squelettes
    pendant le chargement, puis l'absence de saut de mise en page.
 5. **B9 / §11** — couper le réseau (mode avion de l'AVD) en mode serveur : vérifier que la
@@ -368,29 +368,45 @@ Conséquences visibles : l'app **ne demande plus l'autorisation d'envoyer des no
 La spec est archivée : `docs/archive/spec-alerte-froid-et-filtre-e85.md` (seule la partie
 « filtre E85 des stations » reste en vigueur).
 
-### 17.2 Le champ « Date » n'est plus un contrôle natif : `DateSelect`
+### 17.2 Le champ « Date » reste un `<input type="date">` : ce qui est réparable et ce qui ne l'est pas
 
-Le panneau que Chromium dessinait pour `<input type="date">` dans la WebView est **inutilisable**
-(aucune grille de jours visible, accents teal hors palette, texte blanc sur gris), en jour comme
-en nuit. L'alternative native a été essayée et **écartée** : `DatePickerDialog` d'Android ouvert
-par un plugin Capacitor s'affiche bien (boutons OK / Annuler, fond sombre en mode nuit) mais sa
-**grille de calendrier reste vide** sur l'image système Android 16 de l'émulateur, avec deux
-thèmes testés (`Theme.AppCompat.DayNight.Dialog` puis `Theme.DeviceDefault[.Light].Dialog.MinWidth`).
-Un contrôle qu'on ne peut pas vérifier n'est pas livré.
+**État livré : le sélecteur d'origine, remis en place sur les 16 champs** (décision utilisateur du
+2026-12-01, v1.1.5). Une version « trois Select dans l'app » (`DateSelect`) a été codée, testée
+(348 tests) et vérifiée à l'écran dans les deux modes, puis **révoquée** : l'app garde le contrôle
+natif. Le code est conservé dans l'historique (`30a1a1b3`) s'il faut le ressortir.
 
-- `components/ui/date-select.tsx` + `lib/date-parts.ts` : trois Select de l'app (jour / mois /
-  année), valeur ISO inchangée `yyyy-mm-dd` — même contrat pour react-hook-form et pour l'API.
-  Le nom du champ prefixe les `aria-label` (« Date — Jour », « Fin — Année ») quand un dialogue en
-  contient deux.
-- Bornes : `min` / `max` conservés là où ils existaient (PeriodStatsDialog : Début ≤ Fin) ;
-  borne basse par défaut **1980** — un plein de 2014 modifié ne doit jamais être ramené à
-  aujourd'hui (test dédié dans `date-parts.test.ts`).
-- Les 16 champs `type="date"` remplacés ; les champs optionnels affichent un placeholder tant que
-  rien n'est choisi. Les cellules de grille trop étroites prennent `col-span-2` (la date prend sa
-  ligne) — dont la ligne 1 de « Ajouter un plein » : date seule, puis compteur + GPS.
-- Le web (navigateur / PWA) utilise le même composant : plus de divergence d'affichage entre
-  l'APK et le navigateur.
+**Ce qui est réglé** (partie thème, mesurée) : la fenêtre de date suit désormais le thème de l'app.
+Avant : panneau gris clair avec **texte blanc sur gris**, illisible dans une app sombre. Après :
+fond sombre, texte lisible (alignement du mode nuit Android, §5.13 du playbook + `colors.xml`),
+barre de statut transparente, pas de rebond natif.
+
+**Ce qui n'est pas réglable depuis l'app** (partie contenu) : le corps du sélecteur — la grille des
+jours — n'est **pas dessiné** dans l'émulateur (Android 16, AVD `vroomvroom36`) :
+
+1. `<input type="date">` n'est pas rendu par la page : Chromium **délègue** le pickeur à une fenêtre
+   séparée (visible dans `dumpsys window` comme seconde fenêtre `MainActivity`). Aucun CSS, aucune
+   variable de thème de l'app ne peut atteindre son contenu.
+2. La délégation aboutit au **widget de date de la plateforme** (android.widget.DatePicker /
+   CalendarView). Sur cette image système, l'en-tête (« 2026 / Tue, Dec 1 ») et les boutons sont
+   dessinés, **la grille reste vide**.
+3. Preuve que ce n'est ni notre pont ni notre thème : en ouvrant nous-mêmes le `DatePickerDialog`
+   depuis un plugin Capacitor (Toast émis par la méthode = code bien exécuté), on obtient le même
+   résultat : fenêtre thémée, boutons « OK / Annuler » (chaînes de la plateforme), **grille vide** —
+   avec les deux parents de thème essayés (`Theme.AppCompat.DayNight.Dialog.MinWidth`, AppCompat ne
+   fournit pas `android:datePickerStyle`, puis `Theme.DeviceDefault[.Light].Dialog.MinWidth`).
+4. Les leviers restants seraient une dépendance de plus (Material Components + `MaterialDatePicker`
+   + thème Material3 pour l'activité) ou un composant maison : ce sont des **changements d'interface**,
+   pas la correction du contrôle existant. La dépendance est écartée (règle du projet : pas de
+   librairie lourde pour un besoin ponctuel) et le composant maison révoqué par toi.
+5. Non vérifiable ici : sur un téléphone avec un WebView à jour, ce même input ouvre en général un
+   calendrier fonctionnel (le WebView fournit son propre pickeur). À confirmer sur l'appareil réel.
+
+Ce que l'application garde donc : `min` / `max` déclarés sur les champs (PeriodStatsDialog :
+Début ≤ Fin), `color-scheme: light|dark` (champs, ascenseurs, indicateurs de calendrier) et le mode
+nuit Android aligné. Rien de plus n'est atteignable sans changer le contrôle lui-même.
 
 Tests : **343 vitest verts** (21 tests d'alerte froid supprimés, test du header remplacé par un
 contrôle d'absence), `tsc -b` + `vite build` verts, `audit-palette-classes.py` = 0 anomalie,
-`audit-theme-coverage.py` = 0 couleur hors palette. **Release v1.1.4 / versionCode 17.**
+`audit-theme-coverage.py` = 0 couleur hors palette. **Release v1.1.5 / versionCode 18**
+(v1.1.4 / vc17 avait livré `DateSelect` ; la ligne 1 de « Ajouter un plein » est revenue à
+`grid-cols-[1fr_1fr_auto]` date + compteur + GPS).

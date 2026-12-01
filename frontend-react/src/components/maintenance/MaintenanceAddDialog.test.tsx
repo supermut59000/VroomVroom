@@ -9,7 +9,6 @@ vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
 }))
 import { toast } from 'sonner'
-import { MOIS_FR } from '@/lib/date-parts'
 
 const toastMock = vi.mocked(toast)
 
@@ -17,32 +16,12 @@ const toastMock = vi.mocked(toast)
 // content has mounted (findByRole on the title).
 function maintFields() {
   return {
+    date: document.querySelectorAll('input[type="date"]')[0] as HTMLInputElement,
     type: document.querySelector('input[list="maintenance-type-options"]') as HTMLInputElement,
     odometer: document.querySelectorAll('input[type="number"]')[0] as HTMLInputElement,
     cost: document.querySelectorAll('input[type="number"]')[1] as HTMLInputElement,
+    nextDate: document.querySelectorAll('input[type="date"]')[1] as HTMLInputElement,
     nextOdo: document.querySelectorAll('input[type="number"]')[2] as HTMLInputElement,
-  }
-}
-
-// Les champs date ne sont plus des <input type="date"> (rendu natif casse) mais
-// trois Select : jour / mois / annee. Valeur par defaut du dialog = aujourd'hui.
-const TODAY = new Date().toISOString().split('T')[0]
-
-async function pickDate(
-  user: ReturnType<typeof userEvent.setup>,
-  name: string,
-  iso: string,
-) {
-  const [y, m, d] = iso.split('-')
-  const pieces: [string, string][] = [
-    ['Jour', String(Number(d))],
-    ['Mois', MOIS_FR[Number(m) - 1]],
-    ['Année', y],
-  ]
-  for (const [piece, label] of pieces) {
-    await user.click(screen.getByRole('combobox', { name: `${name} — ${piece}` }))
-    const option = await screen.findByRole('option', { name: label })
-    await user.click(option)
   }
 }
 
@@ -72,7 +51,7 @@ describe('MaintenanceAddDialog', () => {
     expect(await screen.findByText(/Peugeot 208 · AB-123-CD/)).toBeInTheDocument()
     const fields = maintFields()
     expect(fields.type.value).toBe('Vidange')
-    expect(screen.getByRole('combobox', { name: 'Date — Jour' })).toBeInTheDocument()
+    expect(fields.date.value).toBeTruthy()
   })
 
   it('online submit: POSTs /maintenances/ with the full payload, toasts, closes', async () => {
@@ -87,7 +66,7 @@ describe('MaintenanceAddDialog', () => {
 
     await user.type(fields.odometer, '21000')
     await user.type(fields.cost, '129.9')
-    await pickDate(user, 'Prochaine maintenance', '2027-08-01')
+    await user.type(fields.nextDate, '2027-08-01')
     await user.type(fields.nextOdo, '36000')
     await user.click(screen.getByRole('button', { name: 'Ajouter' }))
 
@@ -99,12 +78,12 @@ describe('MaintenanceAddDialog', () => {
       maintenance_type: 'Vidange',
       odometer_reading: 21000,
       cost: 129.9,
-      maintenance_date: TODAY,
+      maintenance_date: fields.date.value,
       next_maintenance_date: '2027-08-01',
       next_maintenance_odometer: 36000,
     })
     expect(body.description).toBeNull()
-  }, 15000)
+  })
 
   it('offline submit: queued as maintenance-create, info toast, no POST', async () => {
     const user = userEvent.setup()

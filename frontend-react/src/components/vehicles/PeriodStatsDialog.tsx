@@ -7,12 +7,12 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePeriodStats } from '@/hooks/use-vehicles'
 import { FUEL_ENTRY_TYPE_LABELS } from '@/lib/constants'
 import type { FuelType } from '@/types'
-import { DateSelect } from '@/components/ui/date-select'
 
 interface PeriodStatsDialogProps {
   vehicleId: number | null
@@ -74,13 +74,27 @@ export function PeriodStatsDialog({ vehicleId, open, onOpenChange }: PeriodStats
         {/* Date range + presets */}
         <div className="space-y-2">
           <div className="grid grid-cols-2 gap-2">
-            <div className="space-y-1 col-span-2">
+            <div className="space-y-1">
               <Label htmlFor="period-start" className="text-xs">Début</Label>
-              <DateSelect name="Début" value={startDate} onValueChange={setStartDate} max={endDate} />
+              <Input
+                id="period-start"
+                type="date"
+                value={startDate}
+                max={endDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="h-9"
+              />
             </div>
-            <div className="space-y-1 col-span-2">
+            <div className="space-y-1">
               <Label htmlFor="period-end" className="text-xs">Fin</Label>
-              <DateSelect name="Fin" value={endDate} onValueChange={setEndDate} min={startDate} />
+              <Input
+                id="period-end"
+                type="date"
+                value={endDate}
+                min={startDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="h-9"
+              />
             </div>
           </div>
           <div className="flex flex-wrap gap-1.5">
