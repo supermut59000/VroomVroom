@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Couleurs NATIVES de l'app, alignees sur docs/palette.md (mode jour).
+         Sans ce fichier l'app heritait des defauts de Capacitor
+         (#3F51B5 / #303F9F / accent rose), visibles dans la barre de statut,
+         les dialogues systeme et les controles natifs. -->
+    <color name="colorPrimary">#18181b</color>
+    <color name="colorPrimaryDark">#18181b</color>
+    <color name="colorAccent">#18181b</color>
+</resources>

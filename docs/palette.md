@@ -94,6 +94,31 @@ lignes d'alerte (tolérance, moyenne à dépasser) = `--partial`.
 - **Header / bande de statut** : `--background` + `backdrop-blur` (suit la palette) ;
   horloge/icônes dessinées par Android au-dessus du WebView, jamais floutées.
 
+## 6bis. Couche native Android (alignée sur la palette le 2026-11-16)
+
+Le CSS ne peint pas les surfaces natives. Elles sont donc définies dans
+`frontend-react/android/app/src/main/res` avec les **mêmes hex que ce fichier** :
+
+| Surface | Jour | Nuit |
+|---|---|---|
+| `colorPrimary` / `colorPrimaryDark` / `colorAccent` | `#18181b` (primaire neutre) | `#fbfbfb` |
+| Fond de fenêtre (`android:windowBackground`) | `#f4f4f5` | `#09090b` |
+| Splash de lancement | fond `#f4f4f5`, logo `#7baaf7` (`--c-blue`) | fond `#09090b`, logo `#90c5ff` (`--c-blue` nuit) |
+| Fond de l'icône de l'appli | `#81c784` (`--ethanol`) | idem |
+| Barre de statut | transparente, horloge et icônes **foncées** | transparente, horloge et icônes **claires** |
+
+Deux règles à ne pas casser :
+
+1. **Le thème Android suit le thème de L'APP**, pas l'inverse : `AppThemePlugin`
+   (`setMode`) écrit le choix en SharedPreferences et applique
+   `AppCompatDelegate.setDefaultNightMode`, `MainActivity` le relit **avant** le premier
+   dessin. Sans ça, les fenêtres natives que la WebView délègue à Android (sélecteur de
+   date `<input type="date">`, cadran d'heure `<input type="time">`) s'ouvrent en panneau
+   clair dans une app sombre — invisibles au CSS.
+2. `uiMode` ne doit **pas** figurer dans `android:configChanges` de l'activité : avec, la
+   WebView absorbe le changement sans jamais réappliquer les ressources night, et les
+   dialogues natifs restent clairs.
+
 ## 7. Rappels d'application
 
 - Les boîtes KPI des dialogs (`Bilan de période`, `Coût de possession`) utilisent `--card`

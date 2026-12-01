@@ -360,7 +360,7 @@ export function StationPricesDialog({ open, onClose }: StationPricesDialogProps)
                           className="shrink-0 text-muted-foreground hover:text-[var(--partial)] transition-colors"
                           title={isFavorite(s.id) ? 'Retirer des favoris' : 'Ajouter aux favoris'}
                         >
-                          <Star className={`h-3.5 w-3.5 ${isFavorite(s.id) ? 'fill-yellow-400 text-[var(--partial)]' : ''}`} />
+                          <Star className={`h-3.5 w-3.5 ${isFavorite(s.id) ? 'fill-[var(--partial)] text-[var(--partial)]' : ''}`} />
                         </button>
                         <p className="truncate text-sm font-medium">
                           {knownName ? (

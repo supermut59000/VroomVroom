@@ -212,7 +212,7 @@ describe('StationPricesDialog', () => {
     expect(JSON.parse(localStorage.getItem('vroomvroom-fav-stations') ?? '{}')).not.toHaveProperty('stA')
     await user.click(starA)
     expect(JSON.parse(localStorage.getItem('vroomvroom-fav-stations') ?? '{}')).toHaveProperty('stA')
-    // and the star is now filled
-    expect((starA.querySelector('svg') as SVGElement).getAttribute('class')).toContain('fill-yellow-400')
+    // and the star is now filled with the palette colour for favourites
+    expect((starA.querySelector('svg') as SVGElement).getAttribute('class')).toContain('fill-[var(--partial)]')
   })
 })

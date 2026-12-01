@@ -49,6 +49,8 @@
 
 /* Palette officielle : voir docs/palette.md (B = brief utilisateur, D = dérivée) */
 :root {
+    /* Contrôles natifs (sélecteur de date, ascenseurs, cases, focus) suivent le thème */
+    color-scheme: light;
     --radius: 0.625rem;
     /* Fondation zinc (jour) */
     --background: #f4f4f5;
@@ -117,6 +119,7 @@
 }
 /* Fondation zinc (nuit) */
 .dark {
+    color-scheme: dark;
     --background: #09090b;
     --foreground: #fbfbfb;
     --card: #18181b;
@@ -187,6 +190,11 @@
     }
   body {
     @apply bg-background text-foreground;
+    }
+  html {
+    /* Pas de rebond : sans ça l'overscroll laisse voir le fond natif Android
+       (gris) juste sous l'horloge de la barre de statut. */
+    overscroll-behavior: none;
     }
   .maplibregl-popup-content {
     @apply bg-transparent! shadow-none! p-0! rounded-none!;

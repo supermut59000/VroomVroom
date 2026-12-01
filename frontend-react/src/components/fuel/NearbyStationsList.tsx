@@ -162,7 +162,7 @@ export function NearbyStationsList({
                     onClick={(e) => { e.stopPropagation(); toggleFav({ id: s.id, name: displayName, lat: s.latitude, lon: s.longitude }) }}
                     title={isFavorite(s.id) ? 'Retirer des favoris' : 'Ajouter aux favoris'}
                   >
-                    <Star className={`h-3.5 w-3.5 ${isFavorite(s.id) ? 'fill-yellow-400 text-[var(--partial)]' : ''}`} />
+                    <Star className={`h-3.5 w-3.5 ${isFavorite(s.id) ? 'fill-[var(--partial)] text-[var(--partial)]' : ''}`} />
                   </button>
                   <button
                     type="button"

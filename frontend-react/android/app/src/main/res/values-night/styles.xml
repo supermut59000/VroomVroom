@@ -1,14 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Mode sombre : meme definition que values/styles.xml, avec un fond de
-         fenetre sombre (oklch 0.145 0 0 de l'app) pour que la bande sous la
-         barre de statut soit invisible. -->
+    <!-- Mode sombre : meme definition que values/styles.xml, avec le fond de
+         fenetre identique a la valeur background du theme nuit (#09090b,
+         docs/palette.md) pour que la bande sous la barre de statut (autour de
+         l'horloge) soit invisible, y compris au lancement et a l'overscroll. -->
     <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
-        <item name="android:windowBackground">#252525</item>
+        <item name="android:windowBackground">#09090b</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <!-- Icones de la barre de statut claires (horloge lisible sur la bande sombre). -->
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <!-- Ecran de lancement en mode nuit : le splash par defaut est blanc.
+         AAPT2 refuse les dossiers drawable-night-<orientation>-<densite>, d'ou
+         un drawable distinct choisi par la ressource night de ce fichier. -->
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="android:background">@drawable/splash_night</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

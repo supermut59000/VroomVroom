@@ -28,7 +28,15 @@ export function StatusBarSync() {
       // App sombre → icônes/texte clairs ; app claire → icônes/texte sombres.
       style: dark ? StatusBarStyle.Dark : StatusBarStyle.Light,
     }).catch(() => {})
-  }, [dark])
+    // Idem pour les fenetres NATIVES (selecteur de date, dialogues systeme),
+    // que le CSS ne peut pas themer : c'etait le panneau blanc « hors thème ».
+    type ThemeMode = 'dark' | 'light' | 'system'
+    const mode: ThemeMode = effective === 'dark' ? 'dark' : effective === 'light' ? 'light' : 'system'
+    const native = Capacitor as unknown as {
+      Plugins?: Record<string, { setMode?: (o: { mode: ThemeMode }) => Promise<void> }>
+    }
+    native.Plugins?.AppTheme?.setMode?.({ mode })?.catch(() => {})
+  }, [dark, effective])
 
   return null
 }

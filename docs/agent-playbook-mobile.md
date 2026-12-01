@@ -441,6 +441,65 @@ sauf à savoir exactement où regarder.
 
 ---
 
+### 5.13 Ce qui reste « hors thème » autour de l'horloge : la couche NATIVE (résolu v1.1.3)
+
+Le CSS ne peut pas peindre : la barre de statut elle-même, le fond de fenêtre natif (visible
+au lancement et à l'overscroll), l'écran de lancement, l'icône de l'app, et **les fenêtres que
+la WebView délègue à Android** : `<input type="date">` → panneau de date Material,
+`<input type="time">` → **cadran d'horloge**. Ces surfaces suivent le thème **Android**.
+Quatre défauts empilés, tous trouvés le 2026-11-16 :
+
+1. **L'app héritait des couleurs par défaut de Capacitor** : `AppTheme` référençait
+   `@color/colorPrimary` sans `colors.xml` dans le projet → résolution vers celles de la
+   librairie Capacitor (`#3F51B5` indigo, `#303F9F`, accent rose `#FF4081`), et le parent était
+   `Theme.AppCompat.Light.DarkActionBar` (thème **clair** même quand Android est en sombre).
+   → créer `res/values/colors.xml` + `res/values-night/colors.xml` avec les hex de la palette,
+   parent `Theme.AppCompat.DayNight.NoActionBar`.
+2. **L'activité avait le thème de SPLASH** (`android:theme="@style/AppTheme.NoActionBarLaunch"`)
+   : tous les réglages de `AppTheme.NoActionBar` (fond de fenêtre, barre de statut, horloge)
+   étaient morts. → ajouter `postSplashScreenTheme` → `AppTheme.NoActionBar` (jour et nuit) et
+   reporter `statusBarColor` / `windowLightStatusBar` sur le thème de lancement.
+3. **Le mode nuit de l'app (classe CSS) ne governait pas Android** → dialogues natifs clairs
+   dans une app sombre, texte blanc sur gris illisible. → plugin maison `AppThemePlugin`
+   (`Capacitor.Plugins.AppTheme.setMode({ mode })`) qui persiste le choix en SharedPreferences et
+   applique `AppCompatDelegate.setDefaultNightMode` ; `MainActivity` le relit **avant**
+   `super.onCreate()` pour que le premier dessin soit déjà du bon thème.
+4. **`uiMode` dans `android:configChanges`** faisait encaisser le changement par la WebView sans
+   jamais réappliquer les ressources night → les dialogues natifs restaient clairs même après le
+   bon mode nuit. → retirer `uiMode` de la liste.
+
+**Pièges rencontrés pendant la correction :**
+
+- Une méthode de plugin Capacitor s'exécute sur le thread `CapacitorPlugins` : appeler
+  `setDefaultNightMode` depuis ce thread fait planter l'app
+  (`CalledFromWrongThreadException` via `Bridge.onConfigurationChanged` → `SystemBars.setStyle`).
+  Toujours `getActivity().runOnUiThread(...)`.
+- **AAPT2 refuse `drawable-night-<orientation>-<densite>`** (ex. `drawable-night-land-hdpi`) :
+  « Invalid resource directory name ». Pour un splash sombre, garder les dossiers existants et
+  un drawable distinct (`splash_night.png`) sélectionné par le style dans `values-night/styles.xml`.
+- XML : un commentaire ne peut pas contenir `--` (j'y ai mis `--background` → erreur AAPT).
+- Les PNG de splash ont été régénérés par substitutions de couleur ; vérifier à l'histogramme
+  (`magick x.png -format "%c" histogram:info:-`) que les 2 couleurs dominantes sont bien celles
+  de la palette.
+- Un changement de mode nuit recrée l'activité → la WebView se recharge. C'est acceptable ici :
+  le bouton de thème n'est accessible que quand aucun dialogue n'est ouvert, donc aucune saisie
+  n'est perdue ; les données sont en IndexedDB.
+- `color-scheme: light|dark` dans `index.css` (sur `:root` et `.dark`) est indispensable pour les
+  contrôles de formulaire, ascenseurs et indicateurs de calendrier ; `overscroll-behavior: none`
+  empêche le rebond de révéler le gris natif sous l'horloge.
+
+**Preuve finale (Android 16, 1080×1920, pixel à y=20 dans la bande de statut)** : nuit
+`rgb(9,9,11)` = `#09090b`, jour `rgb(244,244,245)` = `#f4f4f5`, carte `#18181b` / `#fbfbfb`.
+Sélecteur de date et cadran d'heure désormais sombres quand l'app est sombre, y compris quand
+Android reste en mode jour. Restent non modifiables depuis l'app : les libellés « SET/CANCEL » et
+leur accent, dessinés par Chromium.
+
+**Garde-fou** : `python3 scripts/audit-theme-coverage.py` scanne les composants (couleurs en dur,
+`window.confirm/alert/prompt`, contrôles natifs, états chargement/erreur/vide), les `res/**/*.xml`
+et les PNG du splash ; il sort en code 1 si une couleur sort de la palette définie dans `index.css`.
+
+---
+
 ## 6. Pièges transverses (à connaître par cœur)
 
 1. **Le cache de téléchargement** : nouveau nom de fichier à chaque release (§3.3).

@@ -20,6 +20,47 @@ Last updated: 2026-11-16
 - **Itération pastel (demande utilisateur)** : l'indigo est écarté (primaire neutre zinc #18181b/#fbfbfb) ; sémantique pastel : éthanol #81c784/#a5d6a7, partiel #ffb74d/#ffcc80 ; 4 pastels graphiques #7baaf7/#b39ddb/#4db6ac/#f48fb1 (nuit éclaircies D) ; pastilles tags fond teinté+texte (brief pour ethanol/partiel, D pour les 4 infos) ; **plein partiel = bande latérale gauche colorée, puce « Partiel » neutre** (choix utilisateur, réintègre la border-l-4 supprimée par le détecteur — brief wins) ; audit complet : plus aucune couleur de hue Tailwind ni hsl/hex en dur dans les composants (toasts sonner mappés, FUEL_COLOR + charts sur variables, map markers, boutons Play/Google Maps documentés comme exceptions de marque) ; `docs/palette.md` réécrit (règle : toute couleur visible vient du fichier palette).
 - **SwipeableCard** : le panneau « Modifier » était `bg-muted` (invisible sur la carte zinc) → `bg-[var(--c-blue)]` + texte `#18181b` (panneau « Supprimer » reste `--destructive`) ; concerne l'historique carburant ET la maintenance (même composant). Vérifié sur émulateur (glissement en cours, panneau bleu visible).
 
+## Session log — 2026-11-16 (suite) — Couche NATIVE Android : la source du « truc chelou sur l'horloge »
+- **Le vrai coupable n'était pas le CSS** : `<input type="date">` et `<input type="time">` sont
+  délégués par la WebView à Android (panneau de date Material, **cadran d'horloge**). Ces fenêtres
+  suivaient le thème **Android**, pas celui de l'app : panneau gris clair avec texte blanc illisible
+  dans une app sombre.
+- **Quatre défauts empilés, tous corrigés** :
+  1. `AppTheme` référençait `@color/colorPrimary` **sans `colors.xml` dans le projet** → couleurs par
+     défaut de la librairie Capacitor (`#3F51B5` indigo, `#303F9F`, accent rose `#FF4081`) et parent
+     `Light.DarkActionBar`. Créé `values/colors.xml` (#18181b) + `values-night/colors.xml` (#fbfbfb),
+     parent `Theme.AppCompat.DayNight.NoActionBar`.
+  2. **L'activité avait le thème de SPLASH** (`android:theme="@style/AppTheme.NoActionBarLaunch"`) →
+     les réglages `AppTheme.NoActionBar` (fond de fenêtre, barre de statut, horloge) ne s'appliquaient
+     jamais. Ajouté `postSplashScreenTheme` → `AppTheme.NoActionBar` (jour + nuit) et reporté
+     `statusBarColor` / `windowLightStatusBar` sur le thème de lancement.
+  3. Nouveau plugin Capacitor maison `AppThemePlugin` (`Capacitor.Plugins.AppTheme.setMode`) : persiste
+     le thème en SharedPreferences + `AppCompatDelegate.setDefaultNightMode`, relu par `MainActivity`
+     **avant** `super.onCreate()`. Le mode nuit Android suit donc le thème de l'app.
+  4. `uiMode` retiré de `android:configChanges` : avec, la WebView encaissait le changement sans
+     réappliquer les ressources night → dialogues natifs restés clairs.
+- **Crash rencontré et corrigé** : une méthode de plugin tourne sur le thread `CapacitorPlugins` ;
+  appeler `setDefaultNightMode` depuis ce thread plantait l'app
+  (`CalledFromWrongThreadException` via `Bridge.onConfigurationChanged` → `SystemBars.setStyle`).
+  Passé par `getActivity().runOnUiThread(...)`.
+- **Splash et icône alignés sur la palette** : splash jour fond `#f4f4f5` + logo `#7baaf7`, splash nuit
+  `#09090b` + `#90c5ff` (AAPT2 refuse `drawable-night-<orientation>-<densite>` → drawable distinct
+  `splash_night.png` choisi par `values-night`) ; fond de l'icône d'appli `#10B981` / `#26A69A` →
+  `#81c784` (éthanol), 10 PNG régénérés.
+- **CSS** : `color-scheme: light|dark` sur `:root` / `.dark` (ascenseurs, champs, indicateur de
+  calendrier) + `overscroll-behavior: none` (le rebond révélait le gris natif sous l'horloge).
+- **Audits** : nouveau `scripts/audit-theme-coverage.py` (couleurs en dur, `window.confirm/alert`,
+  contrôles natifs, états par feature, `res/**/*.xml`, PNG du splash) → **0 hors palette** sur
+  99 fichiers + ressources. Trouvé et corrigé au passage : `fill-yellow-400` sur l'étoile des stations
+  favorites (2 sites) → `fill-[var(--partial)]` (test de `StationPricesDialog` mis à jour).
+- **Mesures sur l'émulateur (Android 16, 1080×1920, pixel à y=20)** : nuit `rgb(9,9,11)` = `#09090b`,
+  jour `rgb(244,244,245)` = `#f4f4f5`, cartes `#18181b` / `#fbfbfb` ; sélecteur de date et cadran
+  d'heure désormais sombres quand l'app est sombre même si Android reste en jour ; 0 plantage.
+- **v1.1.3 / versionCode 16** : `dist/VroomVroom-v1.1.3.apk` (3 749 946 B) + `.aab` (3 620 142 B),
+  clé inchangée. 364 tests vitest, `tsc -b`/`vite build`/ESLint verts.
+- Docs : `docs/flows-etats.md` §3.1 (couche native + valeurs + mesures) et §13 (12 défauts),
+  `docs/palette.md` §6bis, `docs/agent-playbook-mobile.md` §5.13.
+
 ## Session log — 2026-11-16 — Référence « flux × états » + 6 défauts trouvés par audit
 - **Nouveau doc** : `docs/flows-etats.md` (copie `~/Work/guide-app-android/fluxes-etats-app.md`) —
   checklist d'acceptation visuelle : les 5 états obligatoires, cascade des calques, thème attendu,

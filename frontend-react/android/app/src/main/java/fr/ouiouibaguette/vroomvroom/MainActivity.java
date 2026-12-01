@@ -3,6 +3,7 @@ package fr.ouiouibaguette.vroomvroom;
 import android.os.Bundle;
 import android.view.View;
 
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -33,6 +34,13 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Theme de L'APP applique au decor Android avant le premier dessin :
+        // fenetres natives (selecteur de date), fond de fenetre, splash.
+        String mode = getSharedPreferences(AppThemePlugin.PREFS, 0)
+                .getString(AppThemePlugin.KEY, "system");
+        AppCompatDelegate.setDefaultNightMode(AppThemePlugin.nightMode(mode));
+
+        registerPlugin(AppThemePlugin.class);
         super.onCreate(savedInstanceState);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
 

@@ -87,6 +87,32 @@ Exceptions **assumées et documentées** (seules dérogations en vigueur) :
 | Fond cartographique MapLibre | teintes de la tuile | ce n'est pas de l'UI |
 | Anneau blanc des marqueurs de station (`StationsMapView.tsx`) | `border-white` | convention cartographique (lisibilité sur fond de carte) |
 
+### 3.1 La couche NATIVE Android (autour de l'horloge) — ce que le CSS ne peut pas couvrir
+
+Le CSS ne peint pas : la barre de statut elle-même, le fond de fenêtre natif
+(visibles au lancement et à l'overscroll), l'écran de lancement (splash), l'icône de
+l'appli, et les **fenêtres natives** ouvertes par la WebView (sélecteur de date
+`<input type="date">`, cadran d'heure `<input type="time">`). Ces surfaces suivent le
+**thème Android**, pas celui de l'app — d'où les rendus « en dehors du thème ».
+
+Valeurs en vigueur (contrôlées par `scripts/audit-theme-coverage.py`, qui scanne aussi
+`res/**/*.xml` et les PNG du splash) :
+
+| Surface | Jour | Nuit | Fichier |
+|---|---|---|---|
+| `colorPrimary` / `colorPrimaryDark` / `colorAccent` natifs | `#18181b` | `#fbfbfb` | `res/values/colors.xml`, `res/values-night/colors.xml` |
+| Fond de fenêtre (`windowBackground`) | `#f4f4f5` | `#09090b` | `res/values/styles.xml`, `res/values-night/styles.xml` |
+| Splash de lancement (logo `#7baaf7` / `#90c5ff`) | `#f4f4f5` | `#09090b` | `res/drawable*/splash.png`, `res/drawable*/splash_night.png` |
+| Icône de l'appli (fond) | `#81c784` (éthanol) | idem | `res/values/ic_launcher_background.xml`, `res/drawable/ic_launcher_background.xml`, `res/mipmap-*/ic_launcher*.png` |
+| Barre de statut | transparente, horloge **foncée** | transparente, horloge **claire** | `windowLightStatusBar` + `StatusBarSync` |
+| Mode nuit Android | aligné sur le thème **de l'app** | — | `AppThemePlugin.java` + `MainActivity` |
+
+Mesures sur l'émulateur (Android 16, 1080×1920), pixel à y=20 dans la bande de statut :
+nuit `rgb(9,9,11)` = `#09090b` exact ; jour `rgb(244,244,245)` = `#f4f4f5` exact ;
+carte `rgb(24,24,27)` = `#18181b` / `rgb(251,251,251)` = `#fbfbfb` exact. Aucune bande
+grise native n'apparaît, y compris en tirant la page (overscroll neutralisé par
+`overscroll-behavior: none`).
+
 ---
 
 ## 4. Flux A — Lancement, modes, guide
@@ -246,11 +272,18 @@ côté API : `Véhicule non trouvé` · `Fuel entry not found` · `Maintenance e
 | 4 | Aiguille de boussole de la carte en `fill-red-500` / `fill-red-300` (teintes hors palette) | audit automatisé | `fill-[var(--destructive)]` (même rouge de la palette) + `opacity="0.6"` |
 | 5 | `FuelCharts` affichait des **graphiques vides pendant le chargement** et silence total en cas d'échec | audit des composants branchés sur des requêtes | squelette 3 blocs + `Impossible d'afficher les graphiques.` + **Réessayer** |
 | 6 | 47 fichiers `__pycache__/*.pyc` suivis par git malgré `.gitignore` → bruit dans tous les diffs | `git ls-files backend \| grep -c pycache` = 47 | non suivis (`git rm --cached`), `*.pyc` ajouté au `.gitignore` |
+| 7 | **Étoile des stations favorites en `fill-yellow-400`** (2 sites) : jaune Tailwind avec contour ambre | `scripts/audit-theme-coverage.py` | `fill-[var(--partial)]` (même ambre que le marqueur « favorite » sur la carte) |
+| 8 | **Thème natif Android hors palette** : l'app héritait des couleurs par défaut Capacitor (`#3F51B5` indigo, `#303F9F`, accent rose) et `AppTheme` était `Light.DarkActionBar` | audit des ressources + captures | `values/colors.xml` + `values-night/colors.xml` (primaire neutre), `AppTheme` → `DayNight.NoActionBar` |
+| 9 | **L'activité utilisait le thème de SPLASH** : les réglages `windowBackground` / barre de statut de `AppTheme.NoActionBar` ne s'appliquaient **jamais** autour de l'horloge | `AndroidManifest.xml` (`android:theme="@style/AppTheme.NoActionBarLaunch"`) | `postSplashScreenTheme` → `AppTheme.NoActionBar`, + `statusBarColor`/`windowLightStatusBar` sur le thème de lancement (jour et nuit) |
+| 10 | **Fenêtres natives blanches dans une app sombre** : sélecteur de date `<input type="date">` = panneau gris clair, texte **blanc sur gris** illisible ; cadran d'heure `<input type="time">` idem (le « truc chelou sur la partie horloge ») | captures avant/après sur Android 16 | plugin Capacitor maison `AppThemePlugin` + `MainActivity` : le **mode nuit Android est aligné sur le thème de l'app** (persisté en SharedPreferences, appliqué avant le premier dessin) ; `uiMode` retiré de `configChanges` pour que l'alignement se propage aux dialogues natifs |
+| 11 | Splash = logo Capacitor sur **blanc pur** ; icône de l'appli sur vert émeraude `#10B981` / `#26A69A` | histogramme des PNG + audit XML | splash jour `#f4f4f5` + logo `#7baaf7`, splash nuit `#09090b` + logo `#90c5ff` (`splash_night`, choisi par `values-night` : AAPT2 refuse `drawable-night-<orientation>-<densite>`) ; icône ramenée à `#81c784` (éthanol) |
+| 12 | Pas de `color-scheme` en CSS (ascenseurs, contrôles de formulaire, indicateur de calendrier restaient clairs en mode nuit) et rebond de la WebView laissant voir le gris natif sous l'horloge | lecture `index.css` | `color-scheme: light` / `dark` sur `:root` / `.dark` + `overscroll-behavior: none` |
 
 **Vérifications : 364 tests vitest verts, `tsc -b` + `vite build` verts, ESLint propre sur les
-fichiers touchés** (seul survivant : un avertissement `react-refresh/only-export-components`
-**préexistant** sur `ui/map.tsx:1473`, confirmé identique sur la version d'origine ; sans effet
-au runtime, c'est un fichier shadcn de 1485 lignes — laissé tel quel).
+fichiers touchés, `audit-palette-classes.py` = 0 anomalie, `audit-theme-coverage.py` = 0 couleur
+hors palette sur 99 fichiers de fonctionnalité + ressources Android + PNG du splash.**
+(Survivant : un avertissement `react-refresh/only-export-components` **préexistant** sur
+`ui/map.tsx`, désactivé par commentaire dans ce fichier shadcn ; sans effet au runtime.)
 
 ---
 
@@ -258,7 +291,15 @@ au runtime, c'est un fichier shadcn de 1485 lignes — laissé tel quel).
 
 À faire sur l'émulateur, **mode jour puis mode nuit** :
 
-1. **D9** — ouvrir « Graphiques » sur un véhicule à 160 pleins : vérifier les 3 squelettes
+1. **§3.1** — mesurer la bande de statut à y=20 dans les deux modes : attendu `#09090b`
+   (nuit) et `#f4f4f5` (jour). **Fait et vérifié le 2026-11-16 sur Android 16.**
+2. **§3.1** — ouvrir le sélecteur de date (n'importe quel formulaire) et le cadran d'heure
+   (Réglages → Alerte froid → « Heure de la notification ») avec l'app en **nuit** alors
+   qu'Android est en **jour** : les deux doivent désormais être sombres. **Fait et vérifié**
+   (avant : panneau gris clair avec texte blanc ; après : fond sombre, texte lisible).
+   Restant : l'accent « SET/CANCEL » de ces dialogues natifs reste celui de Chromium — non
+   modifiable depuis l'app.
+3. **D9** — ouvrir « Graphiques » sur un véhicule à 160 pleins : vérifier les 3 squelettes
    pendant le chargement, puis l'absence de saut de mise en page.
 2. **B9 / §11** — couper le réseau (mode avion de l'AVD) en mode serveur : vérifier que la
    bannière ambre a bien un fond et un texte lisibles, puis la bannière lilas « en attente »,
